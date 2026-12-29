@@ -60,7 +60,8 @@ function App(){
     <main className="main-area">
       <header className="topbar"><button className="menu-button" onClick={()=>setMenuOpen(true)}><Menu/></button><div className="breadcrumb">AVENZA <span>/</span> <b>Travel workspace</b></div><div className="top-actions"><span className="status-pill"><i/> Demo workspace</span><button className="icon-button" onClick={()=>notify('You are all caught up.')}><Bell size={18}/></button><div className="avatar small">LB</div></div></header>
       <div className="content"><Routes>
-        <Route path="/" element={<Landing onStart={()=>location.href='/app'}/>}/>
+        <Route path="/auth" element={<AuthPage/>}/>
+        <Route path="/" element={<Landing onStart={()=>location.href='/auth'}/>}/>
         <Route path="/app" element={<Dashboard notify={notify} setRole={setRole}/>}/>
         <Route path="/app/explore" element={<Explore/>}/>
         <Route path="/app/scam-shield" element={<ScamShield text={scamText} setText={setScamText} result={scamResult} setResult={setScamResult}/>}/>
