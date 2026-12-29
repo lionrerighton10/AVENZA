@@ -8,7 +8,7 @@ import {
   Languages, SlidersHorizontal, CircleHelp, LogOut, CreditCard, BriefcaseBusiness
 } from 'lucide-react';
 import { supabase } from './supabase';
-
+import AuthPage from './Auth.jsx';
 const nav = [
   ['Overview','/app',LayoutDashboard], ['Explore','/app/explore',Compass],
   ['Scam Shield','/app/scam-shield',ShieldCheck], ['AI Assistant','/app/assistant',Bot],
