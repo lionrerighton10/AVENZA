@@ -5,5 +5,5 @@ import App from './App.jsx';
 import './styles.css';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
-  <React.StrictMode><BrowserRouter basename="/AVENZA"><App /></BrowserRouter></React.StrictMode>
+  <React.StrictMode><<HashRouter><App /></HashRouter>
 );
