@@ -31,9 +31,10 @@ export default function AuthPage() {
           password,
           options: {
             data: {
-              display_name: name,
-              role
-            }
+  display_name: name,
+  role,
+  country
+}
           }
         });
 
