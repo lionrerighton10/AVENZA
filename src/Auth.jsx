@@ -81,23 +81,30 @@ export default function AuthPage() {
           {mode === 'signup' && (
             <>
               <label>Full name</label>
-              <input
-                value={name}
-                onChange={e => setName(e.target.value)}
-                required
-                placeholder="Your full name"
-              />
+<input
+  value={name}
+  onChange={e => setName(e.target.value)}
+  required
+  placeholder="Your full name"
+/>
 
-              <label>I am joining as</label>
-              <select
-                value={role}
-                onChange={e => setRole(e.target.value)}
-              >
-                <option value="traveller">Traveller</option>
-                <option value="guide">Local guide</option>
-              </select>
-            </>
-          )}
+<label>I am joining as</label>
+<select
+  value={role}
+  onChange={e => setRole(e.target.value)}
+>
+  <option value="traveller">Traveller</option>
+  <option value="guide">Local guide</option>
+</select>
+
+<label>Country</label>
+<select
+  value={country}
+  onChange={e => setCountry(e.target.value)}
+  required
+>
+  <option value="Kenya">Kenya</option>
+</select>
 
           <label>Email address</label>
           <input
