@@ -95,7 +95,7 @@ function App(){
   const filteredGuides=guides.filter(g=>(g.name+' '+g.city+' '+g.tag+' '+g.langs).toLowerCase().includes(query.toLowerCase()));
   const openChat=(g)=>{setActiveGuide(g);setMessages([{from:'guide',text:`Hello! I'm ${g.name}. What would you like to know about my tours?`}]);notify(`Conversation opened with ${g.name}.`)};
   const accountName = session?.user.user_metadata?.display_name || session?.user.email?.split('@')[0] || 'Traveller';
-  const accountInitials = accountName.split(/\\s+/).map(part => part[0]).slice(0, 2).join('').toUpperCase();
+  const accountInitials = accountName.split(/\s+/).map(part => part[0]).slice(0, 2).join('').toUpperCase();
 
   if (authLoading) {
     return <div className="auth-page"><section className="auth-card"><h1>AVENZA</h1><p>Preparing your travel workspace…</p></section></div>;
