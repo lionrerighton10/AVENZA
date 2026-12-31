@@ -144,7 +144,11 @@ export default function AuthPage() {
   onChange={e => setCountry(e.target.value)}
   required
 >
-  <option value="Kenya">Kenya</option>
+  {COUNTRIES.map(item => (
+  <option key={item} value={item}>
+    {item}
+  </option>
+))}
 </select>
 
           <label>Email address</label>
