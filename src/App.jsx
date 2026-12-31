@@ -77,20 +77,16 @@ function App() {
   const initials = displayName.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase();
   if (user.user_metadata?.role === 'guide') return <GuideWorkspace user={user} signOut={signOut}/>;
 
-  return <div className="app-shell">
-    {menuOpen && <button className="sidebar-backdrop" aria-label="Close navigation" onClick={() => setMenuOpen(false)} />}
-    <aside className={`sidebar ${menuOpen ? 'open' : ''}`}>
-      <Link to="/app" className="brand"><span className="brand-mark">A</span><span><b>AVENZA</b><small>TRAVEL, INTELLIGENTLY</small></span></Link>
-      <div className="workspace-label">YOUR WORKSPACE</div>
-      <nav className="primary-nav">{navigation.map(({ label, path, icon: Icon }) => <NavLink key={path} to={path} end={path === '/app'} onClick={() => setMenuOpen(false)} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}><Icon size={18}/><span>{label}</span></NavLink>)}</nav>
-      <div className="sidebar-bottom">
-        <div className="sidebar-note"><ShieldCheck size={18}/><b>Travel with confidence</b><p>Keep your plans organised and your decisions informed.</p></div>
-        <NavLink className="nav-link" to="/app/settings" onClick={() => setMenuOpen(false)}><Settings size={18}/><span>Settings</span></NavLink>
-        <div className="profile-mini"><div className="avatar">{initials}</div><div className="profile-copy"><b>{displayName}</b><small>{user.email}</small></div></div>
-      </div>
-    </aside>
+  return <div className="app-shell no-sidebar">
     <main className="main-area">
-      <header className="topbar"><button className="menu-button" aria-label="Open navigation" onClick={() => setMenuOpen(true)}><Menu/></button><div className="breadcrumb">AVENZA <span>/</span> <b>Workspace</b></div><div className="top-actions"><span className="status-pill"><i/> Secure session</span><div className="avatar small">{initials}</div></div></header>
+      <header className="topbar">
+        <Link to="/app" className="topbar-brand"><span className="brand-mark">A</span><b>AVENZA</b></Link>
+        <div className="breadcrumb"><span>YOUR JOURNEY</span></div>
+        <div className="top-actions">
+          <span className="status-pill"><i/> Secure session</span>
+          <NavLink to="/app/settings" className="top-profile" aria-label="Open profile"><div className="avatar small">${initials}</div></NavLink>
+        </div>
+      </header>
       <div className="content"><Routes>
         <Route path="/app" element={<Dashboard user={user}/>}/>
         <Route path="/app/explore" element={<Explore/>}/>
@@ -107,15 +103,17 @@ function App() {
       </Routes></div>
       <footer className="footer">© {new Date().getFullYear()} AVENZA <span>Explore more. Experience everything.</span><span>Travel thoughtfully.</span></footer>
       <nav className="mobile-tabbar" aria-label="Main navigation">
-        <NavLink to="/app" end><LayoutDashboard size={19}/><span>Home</span></NavLink>
-        <NavLink to="/app/explore"><Compass size={19}/><span>Explore</span></NavLink>
-        <NavLink to="/app/planner"><CalendarDays size={19}/><span>Trips</span></NavLink>
-        <NavLink to="/app/wallet"><Wallet size={19}/><span>Wallet</span></NavLink>
-        <NavLink to="/app/settings"><Settings size={19}/><span>Profile</span></NavLink>
+        <NavLink to="/app" end><LayoutDashboard size={20}/><span>Home</span></NavLink>
+        <NavLink to="/app/explore"><Compass size={20}/><span>Explore</span></NavLink>
+        <NavLink to="/app/planner"><CalendarDays size={20}/><span>Trips</span></NavLink>
+        <NavLink to="/app/flights"><Plane size={20}/><span>Flights</span></NavLink>
+        <NavLink to="/app/wallet"><Wallet size={20}/><span>Wallet</span></NavLink>
       </nav>
     </main>
   </div>;
 }
+
+
 
 
 function GuideWorkspace({ user, signOut }) {
