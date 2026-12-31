@@ -557,3 +557,26 @@ body{background:#f6f8f7;color:var(--ink)}
   .app-shell.no-sidebar .mobile-tabbar a span{font-size:8px}
   .app-shell.no-sidebar .mobile-tabbar a svg{width:18px;height:18px}
 }
+
+
+/* Persistent bottom navigation — always visible on signed-in traveller screens */
+.bottom-navigation{position:fixed!important;z-index:9999!important;left:50%!important;right:auto!important;bottom:18px!important;transform:translateX(-50%)!important;display:grid!important;visibility:visible!important;opacity:1!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;width:min(650px,calc(100vw - 40px));padding:9px;background:rgba(255,255,255,.97);border:1px solid #dfe9e2;border-radius:23px;box-shadow:0 12px 38px rgba(30,58,49,.19);backdrop-filter:blur(20px)}
+.bottom-navigation a{display:flex!important;min-width:0;min-height:58px;flex-direction:column;align-items:center;justify-content:center;gap:5px;border-radius:15px;color:#83918a!important;text-decoration:none!important}
+.bottom-navigation a svg{width:20px;height:20px;stroke-width:1.9}
+.bottom-navigation a span{font-size:10px;font-weight:700;line-height:1.2}
+.bottom-navigation a.active{background:#e9f2ec;color:#315f50!important}
+.bottom-navigation a.active:before{content:"";width:17px;height:3px;border-radius:3px;background:#67947e;order:-1;margin-bottom:-2px}
+.app-shell.no-sidebar{padding-bottom:110px!important}
+@media(min-width:761px){
+ .bottom-navigation{bottom:22px!important;width:min(680px,calc(100vw - 48px));grid-template-columns:repeat(5,minmax(0,1fr));padding:10px}
+ .bottom-navigation a{min-height:60px;flex-direction:row;gap:9px}
+ .bottom-navigation a.active:before{width:3px;height:17px;margin:0;order:0}
+}
+@media(max-width:760px){
+ .bottom-navigation{left:9px!important;right:9px!important;bottom:calc(9px + env(safe-area-inset-bottom))!important;transform:none!important;width:auto;gap:2px;padding:7px 5px 6px;border-radius:20px}
+ .bottom-navigation a{min-height:51px;gap:4px;border-radius:13px}
+ .bottom-navigation a svg{width:19px;height:19px}
+ .bottom-navigation a span{font-size:9px}
+ .bottom-navigation a.active:before{order:-1;width:15px;height:3px;margin-bottom:-2px}
+ .app-shell.no-sidebar{padding-bottom:calc(94px + env(safe-area-inset-bottom))!important}
+}
