@@ -74,6 +74,7 @@ function App() {
   const user = session.user;
   const displayName = user.user_metadata?.display_name || user.email?.split('@')[0] || 'Traveller';
   const initials = displayName.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase();
+  if (user.user_metadata?.role === 'guide') return <GuideWorkspace user={user} signOut={signOut}/>;
 
   return <div className="app-shell">
     {menuOpen && <button className="sidebar-backdrop" aria-label="Close navigation" onClick={() => setMenuOpen(false)} />}
@@ -104,6 +105,99 @@ function App() {
       </Routes></div>
       <footer className="footer">© {new Date().getFullYear()} AVENZA <span>Explore more. Experience everything.</span><span>Travel thoughtfully.</span></footer>
     </main>
+  </div>;
+}
+
+
+function GuideWorkspace({ user, signOut }) {
+  const [profile, setProfile] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [form, setForm] = useState({
+    display_name: user.user_metadata?.display_name || '',
+    country: user.user_metadata?.country || 'Kenya',
+    city: '',
+    bio: '',
+    languages: 'English, Swahili',
+    experience_years: '0',
+    specialties: ''
+  });
+  useEffect(() => {
+    let active = true;
+    supabase.from('guide_profiles').select('*').eq('user_id', user.id).maybeSingle().then(({data,error:loadError}) => {
+      if (!active) return;
+      if (loadError) setError(loadError.message);
+      if (data) {
+        setProfile(data);
+        setForm({
+          display_name: data.display_name || '',
+          country: data.country || 'Kenya',
+          city: data.city || '',
+          bio: data.bio || '',
+          languages: (data.languages || []).join(', '),
+          experience_years: String(data.experience_years ?? 0),
+          specialties: (data.specialties || []).join(', ')
+        });
+      }
+      setLoading(false);
+    });
+    return () => { active = false; };
+  }, [user.id]);
+  function change(key,value) { setForm(current => ({...current,[key]:value})); }
+  async function saveProfile(event) {
+    event.preventDefault();
+    setSaving(true); setMessage(''); setError('');
+    const payload = {
+      user_id: user.id,
+      display_name: form.display_name.trim(),
+      country: form.country.trim(),
+      city: form.city.trim(),
+      bio: form.bio.trim(),
+      languages: form.languages.split(',').map(x=>x.trim()).filter(Boolean),
+      experience_years: Number(form.experience_years || 0),
+      specialties: form.specialties.split(',').map(x=>x.trim()).filter(Boolean),
+      updated_at: new Date().toISOString()
+    };
+    const {data,error:saveError} = await supabase.from('guide_profiles').upsert(payload,{onConflict:'user_id'}).select().single();
+    if (saveError) setError(saveError.message);
+    else { setProfile(data); setMessage('Your guide profile has been saved.'); }
+    setSaving(false);
+  }
+  const complete = Boolean(profile?.display_name && profile?.city && profile?.bio);
+  return <div className="guide-shell">
+    <header className="guide-topbar">
+      <Link to="/app" className="brand"><span className="brand-mark">A</span><span><b>AVENZA</b><small>GUIDE STUDIO</small></span></Link>
+      <div className="guide-account"><span>{user.email}</span><button className="btn btn-outline" onClick={signOut}><LogOut size={15}/> Sign out</button></div>
+    </header>
+    <main className="guide-content">
+      <div className="guide-welcome">
+        <div><div className="eyebrow">AVENZA FOR LOCAL GUIDES</div><h1>Turn local knowledge<br/><em>into meaningful journeys.</em></h1><p>Create your guide profile so travellers can learn about your expertise and request experiences with you.</p></div>
+        <div className="guide-welcome-icon"><Compass size={54}/></div>
+      </div>
+      <div className="guide-progress-row"><div><span className="eyebrow">YOUR SETUP</span><h2>Guide onboarding</h2><p>First, introduce yourself. You can add tours and availability in the next stage.</p></div><div className="guide-progress"><div className={complete?'complete':''}><span>{complete?'✓':'1'}</span><small>Profile</small></div><i/><div><span>2</span><small>Services</small></div><i/><div><span>3</span><small>Availability</small></div><i/><div><span>4</span><small>Review</small></div></div></div>
+      <div className="guide-layout">
+        <form className="panel guide-profile-form" onSubmit={saveProfile}>
+          <div className="panel-head"><div><div className="eyebrow">STEP 1 · YOUR DETAILS</div><h2>Build your guide profile</h2></div><Users size={22}/></div>
+          {loading ? <p className="muted">Loading your guide profile…</p> : <>
+            <label>Public name<input required maxLength="100" value={form.display_name} onChange={e=>change('display_name',e.target.value)} placeholder="How travellers should know you"/></label>
+            <div className="form-row"><label>Country<input required maxLength="80" value={form.country} onChange={e=>change('country',e.target.value)}/></label><label>City or area<input required maxLength="100" value={form.city} onChange={e=>change('city',e.target.value)} placeholder="e.g. Kerugoya"/></label></div>
+            <label>About you<textarea required maxLength="1200" value={form.bio} onChange={e=>change('bio',e.target.value)} placeholder="Tell travellers about your local knowledge, approach and the experiences you enjoy sharing."/></label>
+            <label>Languages <span className="field-hint">Separate each language with a comma</span><input value={form.languages} onChange={e=>change('languages',e.target.value)} placeholder="English, Swahili"/></label>
+            <div className="form-row"><label>Years of guiding experience<input type="number" min="0" max="80" value={form.experience_years} onChange={e=>change('experience_years',e.target.value)}/></label><label>Specialties <span className="field-hint">Comma-separated</span><input value={form.specialties} onChange={e=>change('specialties',e.target.value)} placeholder="Culture, hiking, food"/></label></div>
+            {error && <p className="form-error" role="alert">{error}</p>}{message && <p className="form-success" role="status">{message}</p>}
+            <button className="btn btn-gold" type="submit" disabled={saving}>{saving?'Saving profile…':<><CheckCircle2 size={16}/> Save guide profile</>}</button>
+          </>}
+        </form>
+        <aside className="guide-side">
+          <section className="panel guide-status-card"><div className="eyebrow">PROFILE STATUS</div><div className="guide-status-line"><span className={complete?'status-dot ready':'status-dot'}/><b>{complete?'Profile details saved':'Profile not complete'}</b></div><p>{complete?'Your profile details are saved to your account.':'Complete your name, location and introduction to move forward.'}</p><div className="guide-status-foot"><ShieldCheck size={17}/><span>Verification will happen before your profile is publicly listed.</span></div></section>
+          <section className="guide-tip"><Sparkles size={19}/><div><b>Make your profile useful</b><p>Be specific about the places you know, the languages you speak and the kind of experience you can offer. Never publish private contact or identity details in your bio.</p></div></section>
+          <section className="panel guide-next-card"><div className="eyebrow">COMING NEXT</div><h3>Your guide services</h3><p>Next we’ll create tour and experience listings, then let you set the dates and times you’re available.</p><span className="next-step-label">STEP 2 · SERVICES</span></section>
+        </aside>
+      </div>
+    </main>
+    <footer className="footer">© {new Date().getFullYear()} AVENZA <span>Guide workspace</span><span>Travel thoughtfully.</span></footer>
   </div>;
 }
 
