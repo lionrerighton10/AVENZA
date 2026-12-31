@@ -99,7 +99,7 @@ function App() {
         <Route path="/app/assistant" element={<TravelAssistant user={user}/>}/>
         <Route path="/app/guides" element={<GuideMarketplace user={user}/>}/>
         <Route path="/app/currency" element={<CurrencyExchange/>}/>
-        <Route path="/app/wallet" element={<ComingSoon title="Travel wallet" description="Secure document storage and payment features are not enabled yet. Do not upload sensitive documents here." icon={Wallet}/>}/>
+        <Route path="/app/wallet" element={<TravelWallet user={user}/>}/>
         <Route path="/app/emergency" element={<ComingSoon title="Emergency centre" description="Country-specific emergency contacts and official travel advisories are being prepared and verified." icon={Siren}/>}/>
         <Route path="*" element={<Dashboard user={user}/>}/>
       </Routes></div>
@@ -190,6 +190,89 @@ function GuideMarketplace({user}) {
   </>;
 }
 
+
+
+function TravelWallet({ user }) {
+  const [transactions,setTransactions]=useState([]);
+  const [budgets,setBudgets]=useState([]);
+  const [goals,setGoals]=useState([]);
+  const [trips,setTrips]=useState([]);
+  const [loading,setLoading]=useState(true);
+  const [saving,setSaving]=useState(false);
+  const [error,setError]=useState('');
+  const [notice,setNotice]=useState('');
+  const [tab,setTab]=useState('activity');
+  const [entry,setEntry]=useState({transaction_type:'expense',amount:'',currency:'KES',category:'Food',description:'',transaction_date:new Date().toISOString().slice(0,10),trip_id:''});
+  const [budget,setBudget]=useState({name:'Trip spending',amount:'',currency:'KES',start_date:new Date().toISOString().slice(0,10),end_date:'',trip_id:''});
+  const [goal,setGoal]=useState({name:'Next adventure',target_amount:'',saved_amount:'0',currency:'KES',target_date:''});
+  const currencies=['KES','USD','EUR','GBP','TZS','UGX','RWF','ZAR','JPY','CAD','AUD'];
+  const categories=['Food','Accommodation','Transport','Activities','Shopping','Flights','Health','Other'];
+  async function loadWallet(){
+    setLoading(true);setError('');
+    const results=await Promise.all([
+      supabase.from('wallet_transactions').select('*').eq('user_id',user.id).order('transaction_date',{ascending:false}).order('created_at',{ascending:false}),
+      supabase.from('wallet_budgets').select('*').eq('user_id',user.id).order('created_at',{ascending:false}),
+      supabase.from('wallet_savings_goals').select('*').eq('user_id',user.id).order('created_at',{ascending:false}),
+      supabase.from('trips').select('id,destination,start_date,end_date').eq('user_id',user.id).order('created_at',{ascending:false})
+    ]);
+    const failed=results.find(x=>x.error);
+    if(failed)setError(failed.error.message);
+    else {setTransactions(results[0].data||[]);setBudgets(results[1].data||[]);setGoals(results[2].data||[]);setTrips(results[3].data||[]);}
+    setLoading(false);
+  }
+  useEffect(()=>{loadWallet();},[user.id]);
+  const totals=transactions.reduce((a,t)=>{const key=t.currency; a[key]??={income:0,expense:0};a[key][t.transaction_type]+=Number(t.amount);return a;},{});
+  async function addTransaction(e){
+    e.preventDefault();setSaving(true);setError('');setNotice('');
+    const {data,error:err}=await supabase.from('wallet_transactions').insert({...entry,user_id:user.id,trip_id:entry.trip_id||null,amount:Number(entry.amount),description:entry.description.trim()}).select().single();
+    if(err)setError(err.message);else{setTransactions(v=>[data,...v]);setEntry({...entry,amount:'',description:''});setNotice('Record saved to your wallet.');}
+    setSaving(false);
+  }
+  async function addBudget(e){
+    e.preventDefault();setSaving(true);setError('');setNotice('');
+    const {data,error:err}=await supabase.from('wallet_budgets').insert({...budget,user_id:user.id,trip_id:budget.trip_id||null,amount:Number(budget.amount),end_date:budget.end_date||null}).select().single();
+    if(err)setError(err.message);else{setBudgets(v=>[data,...v]);setBudget({...budget,amount:'',name:'Trip spending'});setNotice('Budget saved.');}
+    setSaving(false);
+  }
+  async function addGoal(e){
+    e.preventDefault();setSaving(true);setError('');setNotice('');
+    const {data,error:err}=await supabase.from('wallet_savings_goals').insert({...goal,user_id:user.id,target_amount:Number(goal.target_amount),saved_amount:Number(goal.saved_amount||0),target_date:goal.target_date||null}).select().single();
+    if(err)setError(err.message);else{setGoals(v=>[data,...v]);setGoal({...goal,name:'Next adventure',target_amount:'',saved_amount:'0'});setNotice('Savings goal saved.');}
+    setSaving(false);
+  }
+  async function removeRecord(table,id,setter){
+    const {error:err}=await supabase.from(table).delete().eq('id',id).eq('user_id',user.id);
+    if(err)setError(err.message);else setter(v=>v.filter(x=>x.id!==id));
+  }
+  const money=(n,c)=>`${c} ${Number(n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}`;
+  const linkedTrip=id=>trips.find(t=>t.id===id)?.destination;
+  return <>
+    <PageHead eyebrow="YOUR PERSONAL MONEY TRACKER" title="Travel wallet." description="Keep trip spending, budgets and savings goals organised in one private place."/>
+    <div className="wallet-intro"><div><span><LockKeyhole size={15}/> PRIVATE TO YOUR ACCOUNT</span><b>Track it clearly. Travel with a plan.</b><p>Only records you add are shown here. No bank connection or money transfers.</p></div><div className="wallet-intro-icon"><Wallet size={34}/></div></div>
+    {error&&<p className="form-error wallet-alert" role="alert">{error}</p>}{notice&&<p className="form-success wallet-alert" role="status">{notice}</p>}
+    <div className="wallet-summary-grid">
+      {Object.entries(totals).length?Object.entries(totals).map(([code,v])=><article className="wallet-summary-card" key={code}><span>{code} · TRACKED RECORDS</span><b>{money(v.income-v.expense,code)}</b><small>Income {money(v.income,code)} · Expenses {money(v.expense,code)}</small></article>):<article className="wallet-summary-card wallet-summary-empty"><span>YOUR TRACKED ACTIVITY</span><b>No records yet</b><small>Add an expense or income record to start.</small></article>}
+    </div>
+    <div className="wallet-tabs">{[['activity','Activity'],['budgets','Budgets'],['goals','Savings goals']].map(([id,label])=><button type="button" className={tab===id?'active':''} onClick={()=>setTab(id)} key={id}>{label}</button>)}</div>
+    {loading?<section className="panel empty-state">Loading your wallet…</section>:tab==='activity'?<div className="wallet-layout">
+      <form className="panel wallet-form" onSubmit={addTransaction}><div className="eyebrow">NEW RECORD</div><h2>Add a transaction</h2><div className="wallet-type-toggle"><button type="button" className={entry.transaction_type==='expense'?'active':''} onClick={()=>setEntry({...entry,transaction_type:'expense'})}>Expense</button><button type="button" className={entry.transaction_type==='income'?'active':''} onClick={()=>setEntry({...entry,transaction_type:'income'})}>Income</button></div>
+        <label>Amount<input type="number" min="0.01" step="0.01" required value={entry.amount} onChange={e=>setEntry({...entry,amount:e.target.value})} placeholder="0.00"/></label>
+        <div className="form-row"><label>Currency<select value={entry.currency} onChange={e=>setEntry({...entry,currency:e.target.value})}>{currencies.map(c=><option key={c}>{c}</option>)}</select></label><label>Category<select value={entry.category} onChange={e=>setEntry({...entry,category:e.target.value})}>{categories.map(c=><option key={c}>{c}</option>)}</select></label></div>
+        <label>Date<input type="date" required value={entry.transaction_date} onChange={e=>setEntry({...entry,transaction_date:e.target.value})}/></label>
+        <label>Related trip <select value={entry.trip_id} onChange={e=>setEntry({...entry,trip_id:e.target.value})}><option value="">Personal / not linked</option>{trips.map(t=><option key={t.id} value={t.id}>{t.destination}</option>)}</select></label>
+        <label>Note <input maxLength="240" value={entry.description} onChange={e=>setEntry({...entry,description:e.target.value})} placeholder="What was this for?"/></label>
+        <button className="btn btn-gold" type="submit" disabled={saving}><Plus size={16}/>{saving?'Saving…':'Save record'}</button>
+      </form>
+      <section className="panel wallet-records"><div className="panel-head"><div><div className="eyebrow">YOUR ACCOUNT</div><h2>Recent activity</h2></div><Banknote size={21}/></div>
+        {transactions.length?transactions.map(t=><article className="wallet-record" key={t.id}><div className={'wallet-record-icon '+t.transaction_type}><TrendingUp size={17}/></div><div className="wallet-record-copy"><b>{t.description||t.category}</b><small>{t.category} · {t.transaction_date}{t.trip_id&&linkedTrip(t.trip_id)?' · '+linkedTrip(t.trip_id):''}</small></div><strong className={t.transaction_type}>{t.transaction_type==='income'?'+':'−'}{money(t.amount,t.currency)}</strong><button className="icon-button" type="button" aria-label="Delete record" onClick={()=>removeRecord('wallet_transactions',t.id,setTransactions)}><Trash2 size={15}/></button></article>):<div className="empty-state compact"><Banknote size={24}/><b>No transactions recorded</b><p>Your expenses and income records will appear here.</p></div>}
+      </section></div>:tab==='budgets'?<div className="wallet-layout">
+      <form className="panel wallet-form" onSubmit={addBudget}><div className="eyebrow">PLAN YOUR SPENDING</div><h2>Create a budget</h2><label>Budget name<input required maxLength="100" value={budget.name} onChange={e=>setBudget({...budget,name:e.target.value})}/></label><label>Budget amount<input type="number" min="0.01" step="0.01" required value={budget.amount} onChange={e=>setBudget({...budget,amount:e.target.value})} placeholder="0.00"/></label><div className="form-row"><label>Currency<select value={budget.currency} onChange={e=>setBudget({...budget,currency:e.target.value})}>{currencies.map(c=><option key={c}>{c}</option>)}</select></label><label>Linked trip<select value={budget.trip_id} onChange={e=>setBudget({...budget,trip_id:e.target.value})}><option value="">General budget</option>{trips.map(t=><option key={t.id} value={t.id}>{t.destination}</option>)}</select></label></div><div className="form-row"><label>Starts<input type="date" required value={budget.start_date} onChange={e=>setBudget({...budget,start_date:e.target.value})}/></label><label>Ends<input type="date" min={budget.start_date} value={budget.end_date} onChange={e=>setBudget({...budget,end_date:e.target.value})}/></label></div><button className="btn btn-gold" type="submit" disabled={saving}><Plus size={16}/>{saving?'Saving…':'Save budget'}</button></form>
+      <section className="panel wallet-records"><div className="panel-head"><div><div className="eyebrow">YOUR PLAN</div><h2>Active budgets</h2></div><CalendarDays size={21}/></div>{budgets.length?budgets.map(b=>{const spent=transactions.filter(t=>t.transaction_type==='expense'&&t.currency===b.currency&&t.transaction_date>=b.start_date&&(!b.end_date||t.transaction_date<=b.end_date)&&(!b.trip_id||t.trip_id===b.trip_id)).reduce((s,t)=>s+Number(t.amount),0);const pct=Math.min(100,spent/Number(b.amount)*100);return <article className="wallet-budget" key={b.id}><div className="wallet-budget-head"><div><b>{b.name}</b><small>{b.trip_id&&linkedTrip(b.trip_id)?linkedTrip(b.trip_id)+' · ':''}{b.start_date}{b.end_date?' – '+b.end_date:''}</small></div><strong>{money(b.amount,b.currency)}</strong></div><div className="wallet-progress"><i style={{width:pct+'%'}}/></div><div className="wallet-budget-foot"><span>{money(spent,b.currency)} spent</span><b>{money(Math.max(0,Number(b.amount)-spent),b.currency)} left</b></div><button className="text-button" type="button" onClick={()=>removeRecord('wallet_budgets',b.id,setBudgets)}>Delete budget</button></article>}):<div className="empty-state compact"><CalendarDays size={24}/><b>No budgets created</b><p>Create a budget and link it to a saved trip.</p></div>}</section></div>:<div className="wallet-layout">
+      <form className="panel wallet-form" onSubmit={addGoal}><div className="eyebrow">SAVE TOWARDS A JOURNEY</div><h2>Create a savings goal</h2><label>Goal name<input required maxLength="100" value={goal.name} onChange={e=>setGoal({...goal,name:e.target.value})}/></label><label>Target amount<input type="number" min="0.01" step="0.01" required value={goal.target_amount} onChange={e=>setGoal({...goal,target_amount:e.target.value})} placeholder="0.00"/></label><label>Already saved<input type="number" min="0" step="0.01" value={goal.saved_amount} onChange={e=>setGoal({...goal,saved_amount:e.target.value})}/></label><div className="form-row"><label>Currency<select value={goal.currency} onChange={e=>setGoal({...goal,currency:e.target.value})}>{currencies.map(c=><option key={c}>{c}</option>)}</select></label><label>Target date<input type="date" value={goal.target_date} onChange={e=>setGoal({...goal,target_date:e.target.value})}/></label></div><button className="btn btn-gold" type="submit" disabled={saving}><Plus size={16}/>{saving?'Saving…':'Save goal'}</button></form>
+      <section className="panel wallet-records"><div className="panel-head"><div><div className="eyebrow">YOUR TARGETS</div><h2>Savings goals</h2></div><TrendingUp size={21}/></div>{goals.length?goals.map(g=>{const pct=Math.min(100,Number(g.saved_amount)/Number(g.target_amount)*100);return <article className="wallet-budget" key={g.id}><div className="wallet-budget-head"><div><b>{g.name}</b><small>{g.target_date?'Target · '+g.target_date:'No target date'}</small></div><strong>{money(g.target_amount,g.currency)}</strong></div><div className="wallet-progress"><i style={{width:pct+'%'}}/></div><div className="wallet-budget-foot"><span>{money(g.saved_amount,g.currency)} saved</span><b>{Math.round(pct)}% complete</b></div><button className="text-button" type="button" onClick={()=>removeRecord('wallet_savings_goals',g.id,setGoals)}>Delete goal</button></article>}):<div className="empty-state compact"><TrendingUp size={24}/><b>No savings goals yet</b><p>Set a target for your next journey.</p></div>}</section></div>}
+    <p className="wallet-legal-note"><LockKeyhole size={14}/> AVENZA only records the figures you enter. It does not connect to a bank, store card numbers, hold funds or send payments. Amounts in different currencies are kept separate and are not added into a misleading combined total.</p>
+  </>;
+}
 
 function TravelAssistant({ user }) {
   const [messages,setMessages]=useState([{role:'assistant',content:`Hello ${user.user_metadata?.display_name?.split(' ')[0] || 'there'} — I’m your AVENZA travel assistant. Tell me where you’re thinking of going, or what you’d like help planning.`}]);
