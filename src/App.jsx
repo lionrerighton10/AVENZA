@@ -84,7 +84,7 @@ function App() {
         <div className="breadcrumb"><span>YOUR JOURNEY</span></div>
         <div className="top-actions">
           <span className="status-pill"><i/> Secure session</span>
-          <NavLink to="/app/settings" className="top-profile" aria-label="Open profile"><div className="avatar small">${initials}</div></NavLink>
+          <NavLink to="/app/settings" className="top-profile" aria-label="Open profile"><div className="avatar small">{initials}</div></NavLink>
         </div>
       </header>
       <div className="content"><Routes>
@@ -102,7 +102,7 @@ function App() {
         <Route path="*" element={<Dashboard user={user}/>}/>
       </Routes></div>
       <footer className="footer">© {new Date().getFullYear()} AVENZA <span>Explore more. Experience everything.</span><span>Travel thoughtfully.</span></footer>
-      <nav className="mobile-tabbar" aria-label="Main navigation">
+      <nav className="bottom-navigation" aria-label="Main navigation">
         <NavLink to="/app" end><LayoutDashboard size={20}/><span>Home</span></NavLink>
         <NavLink to="/app/explore"><Compass size={20}/><span>Explore</span></NavLink>
         <NavLink to="/app/planner"><CalendarDays size={20}/><span>Trips</span></NavLink>
