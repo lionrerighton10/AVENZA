@@ -191,3 +191,71 @@ body{height:auto!important;min-height:100vh!important;overflow-y:auto!important;
 .ai-guidance-card{display:flex;gap:10px;padding:15px;background:#18283d;color:#fff;border-radius:10px}.ai-guidance-card>svg{color:var(--gold2);flex-shrink:0}.ai-guidance-card b{font-size:10px}.ai-guidance-card p{font-size:9px;line-height:1.6;color:#c1cad5;margin:6px 0 0}
 @media(max-width:900px){.ai-assistant-layout{grid-template-columns:1fr}.ai-side-panel{grid-template-columns:1fr 1fr}}
 @media(max-width:600px){.ai-chat-panel{min-height:560px}.ai-chat-messages{padding:17px 12px}.ai-message{max-width:100%}.ai-compose{padding:10px}.ai-compose .btn{padding:10px}.ai-side-panel{grid-template-columns:1fr}.ai-secure-pill{font-size:8px;padding:6px 7px}}
+
+
+/* Reliable workspace document scrolling */
+html, body {
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  height: auto !important;
+  min-height: 100% !important;
+}
+body {
+  position: relative !important;
+}
+#root {
+  height: auto !important;
+  min-height: 100vh !important;
+  overflow: visible !important;
+}
+.app-shell {
+  display: flex !important;
+  align-items: stretch !important;
+  min-height: 100vh !important;
+  height: auto !important;
+  overflow: visible !important;
+}
+.app-shell > .sidebar {
+  position: fixed !important;
+  height: 100vh !important;
+  overflow-y: auto !important;
+}
+.app-shell > .main-area {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  flex-direction: column !important;
+  min-width: 0 !important;
+  min-height: 100vh !important;
+  height: auto !important;
+  margin-left: 254px !important;
+  overflow: visible !important;
+}
+.app-shell > .main-area > .content {
+  display: block !important;
+  flex: 1 0 auto !important;
+  width: min(1220px, 100%) !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+.app-shell > .main-area > .topbar {
+  flex: 0 0 67px !important;
+}
+.app-shell > .main-area > .footer {
+  flex-shrink: 0 !important;
+}
+@media (max-width: 760px) {
+  .app-shell > .main-area {
+    margin-left: 0 !important;
+    width: 100% !important;
+  }
+  .app-shell > .main-area > .content {
+    width: 100% !important;
+    padding: 24px 18px 40px !important;
+  }
+  .app-shell > .sidebar {
+    overflow-y: auto !important;
+    max-height: 100dvh !important;
+  }
+}
