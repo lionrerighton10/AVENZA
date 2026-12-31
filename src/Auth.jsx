@@ -8,7 +8,8 @@ export default function AuthPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState('traveller');
+ const [role, setRole] = useState('traveller');
+  const [country, setCountry] = useState('Kenya');
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
 
