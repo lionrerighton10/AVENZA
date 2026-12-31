@@ -4,7 +4,7 @@ import {
   LayoutDashboard, Compass, CalendarDays, Settings, Menu, X, Plus,
   ArrowRight, ArrowUpRight, MapPin, Plane, LogOut, ShieldCheck,
   Bot, Users, Wallet, Banknote, Siren, CheckCircle2, Clock3, Trash2,
-  Globe2, Sparkles, CircleHelp, LockKeyhole, Send, RotateCcw
+  Globe2, Sparkles, CircleHelp, LockKeyhole, Send, RotateCcw, ArrowLeftRight, RefreshCw, TrendingUp
 } from 'lucide-react';
 import { supabase } from './supabase';
 import AuthPage from './Auth.jsx';
@@ -98,7 +98,7 @@ function App() {
         <Route path="/app/scam-shield" element={<ComingSoon title="Scam Shield" description="A proper review service is being built. Until it is connected, don't treat this page as an automated scam detector." icon={ShieldCheck}/>}/>
         <Route path="/app/assistant" element={<TravelAssistant user={user}/>}/>
         <Route path="/app/guides" element={<GuideMarketplace user={user}/>}/>
-        <Route path="/app/currency" element={<ComingSoon title="Currency exchange" description="Live exchange rates will appear here once a trusted rates provider is connected. No stale sample rates are shown." icon={Banknote}/>}/>
+        <Route path="/app/currency" element={<CurrencyExchange/>}/>
         <Route path="/app/wallet" element={<ComingSoon title="Travel wallet" description="Secure document storage and payment features are not enabled yet. Do not upload sensitive documents here." icon={Wallet}/>}/>
         <Route path="/app/emergency" element={<ComingSoon title="Emergency centre" description="Country-specific emergency contacts and official travel advisories are being prepared and verified." icon={Siren}/>}/>
         <Route path="*" element={<Dashboard user={user}/>}/>
@@ -338,6 +338,61 @@ function Planner({ user }) {
 function SettingsPage({ user, signOut }) {
   const name = user.user_metadata?.display_name || user.email?.split('@')[0] || 'Traveller';
   return <><PageHead eyebrow="ACCOUNT & SECURITY" title="Settings" description="Your AVENZA account information and sign-in controls."/><section className="panel settings-panel"><div className="settings-profile"><div className="avatar large">{name.trim().split(/\s+/).slice(0,2).map(part=>part[0]).join('').toUpperCase()}</div><div><h2>{name}</h2><p>{user.email}</p></div></div><div className="settings-details"><div><span>Account type</span><b>{user.user_metadata?.role === 'guide' ? 'Local guide' : 'Traveller'}</b></div><div><span>Country</span><b>{user.user_metadata?.country || 'Not provided'}</b></div><div><span>Email confirmation</span><b>{user.email_confirmed_at ? 'Confirmed' : 'Pending'}</b></div><div><span>Member since</span><b>{user.created_at ? new Date(user.created_at).toLocaleDateString() : '—'}</b></div></div><div className="security-note"><LockKeyhole size={18}/><p>Your account is protected by Supabase authentication. AVENZA staff will never ask you to share your password or verification code.</p></div><button className="btn btn-outline signout-button" onClick={signOut}><LogOut size={16}/> Sign out</button></section></>;
+}
+
+function CurrencyExchange() {
+  const [rateData,setRateData]=useState(null),[loading,setLoading]=useState(true),[refreshing,setRefreshing]=useState(false),[error,setError]=useState('');
+  const [amount,setAmount]=useState('1000'),[from,setFrom]=useState('KES'),[to,setTo]=useState('USD'),[search,setSearch]=useState('');
+  async function loadRates(manual=false) {
+    if(manual)setRefreshing(true);else setLoading(true);
+    setError('');
+    try {
+      const response=await fetch('https://open.er-api.com/v6/latest/USD',{cache:'no-store'});
+      if(!response.ok)throw new Error('The rates service is temporarily unavailable.');
+      const data=await response.json();
+      if(data.result!=='success'||!data.rates?.KES||!data.rates?.USD)throw new Error('The rates service returned incomplete data.');
+      setRateData(data);
+    } catch(e) {setError(e.message||'Could not load exchange rates. Check your connection and try again.');}
+    finally {setLoading(false);setRefreshing(false);}
+  }
+  useEffect(()=>{loadRates();const timer=setInterval(()=>loadRates(true),30*60*1000);return()=>clearInterval(timer);},[]);
+  function currencyName(code){try{return new Intl.DisplayNames(['en'],{type:'currency'}).of(code)||code;}catch{return code;}}
+  const rates=rateData?.rates||{},codes=Object.keys(rates).sort();
+  const filteredCodes=codes.filter(code=>code.toLowerCase().includes(search.toLowerCase())||currencyName(code).toLowerCase().includes(search.toLowerCase()));
+  const rate=rates[from]&&rates[to]?rates[to]/rates[from]:null;
+  const numericAmount=Number(amount),converted=rate!==null&&Number.isFinite(numericAmount)?numericAmount*rate:null;
+  const updated=rateData?.time_last_update_utc?new Date(rateData.time_last_update_utc):null;
+  const formatter=(value,code)=>new Intl.NumberFormat('en',{style:'currency',currency:code,maximumFractionDigits:2}).format(value);
+  const common=['USD','EUR','GBP','TZS','UGX','ZAR'].filter(code=>rates[code]&&rates[from]&&code!==from);
+  function swap(){setFrom(to);setTo(from);}
+  return <>
+    <PageHead eyebrow="TRAVEL MONEY TOOLS" title="Currency exchange" description="Convert between world currencies using the latest published reference rates. Rates are indicative and may differ from the rate offered by your bank or exchange provider." action={<button className="btn btn-outline" onClick={()=>loadRates(true)} disabled={loading||refreshing}><RefreshCw size={15} className={refreshing?'spin':''}/>{refreshing?'Refreshing…':'Refresh rates'}</button>}/>
+    <div className="currency-live-status"><span className={rateData?'live-dot':'status-dot'}/><b>{loading?'Loading current rates':rateData?'Rates connected':'Rates unavailable'}</b><span>{updated&&!Number.isNaN(updated.getTime())?'Updated '+updated.toLocaleString():'Daily reference-rate feed'}</span></div>
+    {error&&<div className="form-error currency-error" role="alert">{error} <button className="text-button" onClick={()=>loadRates(true)}>Try again</button></div>}
+    <div className="currency-workspace">
+      <section className="currency-converter">
+        <div className="currency-converter-top"><div><span className="eyebrow">QUICK CONVERTER</span><h2>Know what your money is worth.</h2></div><div className="currency-round-icon"><Globe2 size={23}/></div></div>
+        <label className="currency-field-label" htmlFor="currency-amount">Amount to convert</label>
+        <input id="currency-amount" className="currency-amount-input" type="number" min="0" step="any" value={amount} onChange={e=>setAmount(e.target.value)} placeholder="Enter amount"/>
+        <div className="currency-pair-row">
+          <label>From<select value={from} onChange={e=>setFrom(e.target.value)} disabled={!codes.length}>{codes.map(code=><option key={code} value={code}>{code} · {currencyName(code)}</option>)}</select></label>
+          <button className="currency-swap" onClick={swap} aria-label="Swap currencies" disabled={!rateData}><ArrowLeftRight size={18}/></button>
+          <label>To<select value={to} onChange={e=>setTo(e.target.value)} disabled={!codes.length}>{codes.map(code=><option key={code} value={code}>{code} · {currencyName(code)}</option>)}</select></label>
+        </div>
+        <div className="currency-answer"><span>YOU RECEIVE (ESTIMATE)</span><strong>{loading&&!rateData?'Loading…':converted===null||!Number.isFinite(converted)?'—':formatter(converted,to)}</strong><p>{rate===null?'Waiting for a valid exchange rate':'1 '+from+' = '+rate.toLocaleString(undefined,{maximumSignificantDigits:8})+' '+to}</p></div>
+        <div className="currency-provider-note">Indicative reference rates only. Your bank, card provider or licensed exchange bureau may apply a different rate and fees.</div>
+      </section>
+      <aside className="currency-side-panel">
+        <div className="panel currency-rates-panel">
+          <div className="currency-side-heading"><div><span className="eyebrow">TRAVEL CURRENCY WATCH</span><h3>Popular from {from}</h3></div><TrendingUp size={20}/></div>
+          {loading&&!rateData?<p className="currency-muted">Fetching published rates…</p>:!rateData?<p className="currency-muted">Popular rates will appear when the feed reconnects.</p>:common.map(code=><button className="currency-watch-row" key={code} onClick={()=>{setTo(code);setSearch('');}}><span><b>{code}</b><small>{currencyName(code)}</small></span><strong>{(rates[code]/rates[from]).toLocaleString(undefined,{maximumSignificantDigits:6})}</strong><ArrowLeftRight size={14}/></button>)}
+          <div className="currency-rate-foot"><Clock3 size={14}/><span>Rates refresh automatically every 30 minutes while this page is open.</span></div>
+        </div>
+        <div className="panel currency-search-panel"><label htmlFor="currency-search">Find a currency</label><input id="currency-search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search code or currency name…"/><p>{filteredCodes.length} currencies available in the current feed.</p></div>
+      </aside>
+    </div>
+    <p className="currency-attribution">Exchange-rate data provided by <a href="https://www.exchangerate-api.com" target="_blank" rel="noreferrer">ExchangeRate-API Open Access</a>. Rates are updated once per day. This tool does not exchange, send or store money.</p>
+  </>;
 }
 
 function ComingSoon({ title, description, icon: Icon }) {
