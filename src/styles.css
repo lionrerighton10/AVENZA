@@ -382,3 +382,124 @@ body{background:#f6f8f7;color:var(--ink)}
 .flight-search-panel{padding:24px;margin-bottom:16px}.flight-search-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}.flight-type-switch{display:flex;gap:4px;padding:4px;border-radius:9px;background:#f1f5f2}.flight-type-switch button{padding:9px 15px;border:0;border-radius:7px;background:transparent;color:#75847f;font-size:11px;font-weight:700;cursor:pointer}.flight-type-switch button.active{background:#fff;color:#31584e;box-shadow:0 1px 5px #263f3514}.flight-secure-note{display:flex;align-items:center;gap:7px;color:#789087;font-size:10px}.flight-route-fields{display:grid;grid-template-columns:minmax(0,1fr) 42px minmax(0,1fr);gap:12px;align-items:end}.flight-route-fields label,.flight-details-fields label{display:block;color:#43575d;font-size:10px;font-weight:700}.flight-route-fields label span{float:right;color:#9aa7a5;font-size:9px;font-weight:400}.flight-route-fields input,.flight-details-fields input,.flight-details-fields select{display:block;width:100%;height:47px;margin-top:7px;padding:0 13px;border:1px solid #dfe8e3;border-radius:9px;background:#fff;color:#29434a;font-size:14px;outline:0}.flight-route-fields input{text-transform:uppercase;font-weight:700;letter-spacing:1px}.flight-route-fields input:focus,.flight-details-fields input:focus,.flight-details-fields select:focus{border-color:#9db9ab;box-shadow:0 0 0 3px #9db9ab20}.flight-swap{width:42px;height:42px;margin-bottom:2px;display:grid;place-items:center;border:1px solid #dce7e1;border-radius:9px;background:#f5f8f6;color:#638577;cursor:pointer}.flight-details-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:17px}.flight-details-fields input,.flight-details-fields select{font-size:11px}.flight-submit{display:flex;align-items:center;gap:9px;margin-top:20px}.flight-error{margin-top:15px}.flight-help-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}.flight-help-card{display:flex;gap:12px;align-items:flex-start;padding:17px}.flight-help-icon{display:grid;place-items:center;width:36px;height:36px;flex-shrink:0;border-radius:10px;background:#edf4f0;color:#638577}.flight-help-card b{color:#304b50;font-size:11px}.flight-help-card p{margin:6px 0 0;color:#83918e;font-size:10px;line-height:1.6}.flight-provider-note{margin:16px 2px 0;color:#899692;font-size:9px;line-height:1.65}
 @media(max-width:760px){.flight-hero{padding:22px}.flight-hero-art{width:90px;height:90px}.flight-details-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.flight-help-grid{grid-template-columns:1fr}.flight-search-panel{padding:17px}}
 @media(max-width:440px){.flight-hero-art{display:none}.flight-search-top{align-items:flex-start;flex-direction:column}.flight-route-fields{grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr);gap:6px}.flight-swap{width:34px;height:40px}.flight-route-fields input{padding:0 8px;font-size:12px}}
+
+
+/* AVENZA mobile product-design refresh — inspired by the supplied app references */
+.mobile-tabbar{display:none}
+@media(min-width:761px){
+  .app-shell>.sidebar{width:244px;padding:28px 15px 18px}
+  .app-shell>.main-area{margin-left:244px!important}
+  .content{padding-left:clamp(24px,4vw,54px);padding-right:clamp(24px,4vw,54px)}
+}
+.topbar{height:72px;padding:0 clamp(20px,4vw,52px)}
+.top-actions{gap:14px}
+.status-pill{padding:9px 13px;border-radius:999px;font-size:10px}
+.avatar{border-radius:50%;font-weight:700}
+.page-head{gap:18px}
+.page-head h1{letter-spacing:-1.25px}
+.page-head p{max-width:680px}
+.panel,.tool-card,.stat-card,.plan-card,.guide-card,.chat-main,.conversation-window,.conversation-list{border-radius:18px;box-shadow:0 5px 22px rgba(29,55,65,.045)}
+.panel{padding:24px}
+.dashboard-hero{border-radius:24px;overflow:hidden;box-shadow:0 15px 34px rgba(25,65,76,.12)}
+.dashboard-hero-copy{max-width:560px}
+.trip-card,.saved-trip{border-radius:14px}
+.destination-card{min-height:220px;border-radius:20px}
+.dashboard-shortcuts>a{border-radius:15px}
+.searchbar{min-height:54px;padding:0 17px}
+.searchbar input{font-size:13px}
+.wallet-intro{min-height:190px;padding:28px 30px;border-radius:22px;background:linear-gradient(125deg,#18394a 0%,#2d6970 58%,#628e80 100%);border:0;color:#fff;box-shadow:0 16px 34px rgba(26,70,75,.14)}
+.wallet-intro>div:first-child>span{color:#c7ded3}
+.wallet-intro>div:first-child>b{color:#fff;font:650 clamp(22px,2.5vw,29px)/1.25 'DM Sans',sans-serif;letter-spacing:-.6px}
+.wallet-intro p{color:#d2e1dc}
+.wallet-intro-icon{width:70px;height:70px;border-radius:22px;background:#ffffff20;color:#fff}
+.wallet-summary-card{padding:21px;border-radius:17px}
+.wallet-summary-card>b{font-family:'DM Sans',sans-serif;font-size:clamp(20px,2vw,26px);letter-spacing:-.7px}
+.wallet-tabs{gap:12px;margin-top:8px}
+.wallet-tabs button{padding:14px 18px;font-size:12px}
+.wallet-tabs button.active{border-bottom-color:#5f8b7d;color:#315c51}
+.wallet-form,.wallet-records{padding:24px;border-radius:18px}
+.wallet-record{padding:16px 2px}
+.wallet-record-icon{width:42px;height:42px;border-radius:13px}
+.wallet-budget{padding:19px 0}
+.flight-hero{min-height:190px;border-radius:22px;padding:32px;background:linear-gradient(125deg,#e8f1ec,#f7f8f5 62%,#e5eeea)}
+.flight-hero-art{border-radius:23px}
+.flight-search-panel{border-radius:20px;padding:27px}
+.flight-route-fields input,.flight-details-fields input,.flight-details-fields select{height:54px;border-radius:12px}
+.flight-submit{min-height:48px;padding-left:20px;padding-right:20px}
+.flight-help-card{border-radius:16px}
+.settings-panel{max-width:850px;border-radius:22px;padding:30px}
+.settings-profile{padding-bottom:24px;border-bottom:1px solid #edf0ef}
+.settings-profile .avatar.large{width:72px;height:72px;font-size:21px}
+.settings-details{gap:12px}
+.settings-details>div{padding:16px;border-radius:13px;background:#f7f9f8}
+.security-note{border-radius:14px;padding:15px;background:#f0f5f2}
+.btn{min-height:42px;transition:background .18s ease,border-color .18s ease,transform .18s ease}
+.btn:focus-visible,.nav-link:focus-visible,.mobile-tabbar a:focus-visible{outline:3px solid #9fc6b6;outline-offset:3px}
+@media(max-width:760px){
+  body{background:#f5f6f7}
+  .app-shell{display:block!important;min-height:100dvh!important;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+  .app-shell>.sidebar{display:none!important}
+  .app-shell>.main-area{display:flex!important;width:100%!important;min-height:100dvh!important;margin:0!important;padding-bottom:0}
+  .app-shell>.main-area>.topbar{height:62px;min-height:62px;padding:0 18px;background:rgba(255,255,255,.96);border-bottom:1px solid #edf0ef}
+  .breadcrumb{font-size:10px;letter-spacing:.4px}
+  .top-actions .status-pill{display:none}
+  .top-actions .avatar{width:34px;height:34px}
+  .menu-button{width:38px;height:38px;border:0;border-radius:12px;background:#f0f4f1;color:#3d6256}
+  .app-shell>.main-area>.content{width:100%!important;max-width:none!important;padding:23px 16px 35px!important}
+  .page-head{margin-bottom:23px}
+  .page-head h1{font-size:28px;line-height:1.12;letter-spacing:-1.1px}
+  .page-head p{font-size:12px;line-height:1.55}
+  .page-head .btn{width:100%;justify-content:center}
+  .panel{padding:18px;border-radius:17px}
+  .section-title{margin:27px 0 14px}
+  .section-title h2{font-size:19px}
+  .dashboard-hero{min-height:260px;padding:25px 21px;border-radius:22px}
+  .dashboard-hero-copy h2{font-size:34px;line-height:1.06}
+  .hero-decoration{opacity:.72;transform:scale(.78);transform-origin:right center}
+  .trip-card{padding:14px;border-radius:14px}
+  .destination-grid{grid-template-columns:1fr;gap:12px}
+  .destination-card{min-height:190px}
+  .dashboard-shortcuts{grid-template-columns:1fr;gap:10px}
+  .mobile-tabbar{position:fixed;z-index:80;left:10px;right:10px;bottom:calc(9px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:8px 5px 7px;border:1px solid #e8eeeb;border-radius:21px;background:rgba(255,255,255,.96);box-shadow:0 9px 32px rgba(25,48,54,.13);backdrop-filter:blur(18px)}
+  .mobile-tabbar a{display:flex;min-width:0;min-height:49px;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:13px;color:#8a9696;text-decoration:none}
+  .mobile-tabbar a span{font-size:9px;font-weight:650;letter-spacing:.05px}
+  .mobile-tabbar a.active{background:#edf4f0;color:#477767}
+  .mobile-tabbar a.active svg{stroke-width:2.5}
+  .footer{display:none}
+  .wallet-intro{min-height:155px;padding:21px;border-radius:20px}
+  .wallet-intro>div:first-child>b{font-size:21px}
+  .wallet-intro-icon{width:52px;height:52px;border-radius:17px}
+  .wallet-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .wallet-summary-card{padding:15px;border-radius:15px}
+  .wallet-summary-card>b{font-size:19px}
+  .wallet-summary-card>small{font-size:9px;line-height:1.45}
+  .wallet-summary-empty{grid-column:1/-1}
+  .wallet-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
+  .wallet-tabs button{padding:12px 4px;font-size:10px}
+  .wallet-layout{grid-template-columns:1fr;gap:13px}
+  .wallet-form,.wallet-records{padding:18px}
+  .wallet-record-copy b{font-size:11px}
+  .wallet-record-copy small{font-size:9px}
+  .flight-hero{min-height:0;padding:22px;border-radius:19px}
+  .flight-hero h2{font-size:26px}
+  .flight-search-panel{padding:17px;border-radius:18px}
+  .flight-route-fields{grid-template-columns:minmax(0,1fr) 38px minmax(0,1fr);gap:7px}
+  .flight-route-fields input{height:49px;padding:0 9px;font-size:13px}
+  .flight-swap{width:38px;height:40px}
+  .flight-details-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .flight-details-fields input,.flight-details-fields select{height:47px}
+  .flight-submit{width:100%;justify-content:center}
+  .flight-help-grid{grid-template-columns:1fr;gap:9px}
+  .flight-help-card{padding:14px}
+  .settings-panel{padding:19px}
+  .settings-details{grid-template-columns:1fr 1fr}
+  .settings-details>div{padding:13px}
+  .guide-content{padding-left:16px;padding-right:16px}
+}
+@media(max-width:390px){
+  .app-shell>.main-area>.content{padding-left:13px!important;padding-right:13px!important}
+  .page-head h1{font-size:25px}
+  .wallet-summary-grid{grid-template-columns:1fr}
+  .wallet-summary-empty{grid-column:auto}
+  .settings-details{grid-template-columns:1fr}
+}
