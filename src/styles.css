@@ -580,3 +580,27 @@ body{background:#f6f8f7;color:var(--ink)}
  .bottom-navigation a.active:before{order:-1;width:15px;height:3px;margin-bottom:-2px}
  .app-shell.no-sidebar{padding-bottom:calc(94px + env(safe-area-inset-bottom))!important}
 }
+
+
+/* Seven destinations in the AVENZA bottom dock */
+.bottom-navigation{grid-template-columns:repeat(7,minmax(0,1fr))!important;width:min(760px,calc(100vw - 32px))!important;gap:3px!important}
+.bottom-navigation a{gap:4px!important}
+.bottom-navigation a svg{width:19px;height:19px}
+.bottom-navigation a span{font-size:9px;white-space:nowrap;letter-spacing:-.1px}
+@media(min-width:761px){
+ .bottom-navigation{width:min(820px,calc(100vw - 48px))!important;grid-template-columns:repeat(7,minmax(0,1fr))!important}
+ .bottom-navigation a{flex-direction:column!important;gap:4px!important}
+ .bottom-navigation a span{font-size:10px}
+ .bottom-navigation a.active:before{order:-1!important;width:17px!important;height:3px!important;margin-bottom:-1px!important}
+}
+@media(max-width:760px){
+ .bottom-navigation{left:6px!important;right:6px!important;width:auto!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:1px!important;padding:6px 3px!important}
+ .bottom-navigation a{min-height:50px!important;gap:4px!important;padding:2px 0!important}
+ .bottom-navigation a svg{width:17px!important;height:17px!important}
+ .bottom-navigation a span{font-size:8px!important;letter-spacing:-.25px!important}
+}
+@media(max-width:360px){
+ .bottom-navigation{left:4px!important;right:4px!important;padding-left:2px!important;padding-right:2px!important}
+ .bottom-navigation a span{font-size:7px!important}
+ .bottom-navigation a svg{width:16px!important;height:16px!important}
+}
