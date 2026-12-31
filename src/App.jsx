@@ -106,6 +106,13 @@ function App() {
         <Route path="*" element={<Dashboard user={user}/>}/>
       </Routes></div>
       <footer className="footer">© {new Date().getFullYear()} AVENZA <span>Explore more. Experience everything.</span><span>Travel thoughtfully.</span></footer>
+      <nav className="mobile-tabbar" aria-label="Main navigation">
+        <NavLink to="/app" end><LayoutDashboard size={19}/><span>Home</span></NavLink>
+        <NavLink to="/app/explore"><Compass size={19}/><span>Explore</span></NavLink>
+        <NavLink to="/app/planner"><CalendarDays size={19}/><span>Trips</span></NavLink>
+        <NavLink to="/app/wallet"><Wallet size={19}/><span>Wallet</span></NavLink>
+        <NavLink to="/app/settings"><Settings size={19}/><span>Profile</span></NavLink>
+      </nav>
     </main>
   </div>;
 }
