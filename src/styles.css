@@ -87,3 +87,48 @@ body{background:#f5f7fa;color:var(--ink);font-family:'DM Sans',Inter,system-ui,s
 .auth-message{font-size:11px;line-height:1.5;color:#9a4d43;background:#fff1ef;padding:10px;border-radius:7px}
 @media(max-width:900px){.sidebar{width:250px;transform:translateX(-100%);transition:transform .22s;position:fixed;inset:0 auto 0 0;z-index:60}.sidebar.open{transform:translateX(0)}.sidebar-backdrop{display:block;position:fixed;inset:0;background:#0d1727a6;border:0;z-index:55}.main-area{margin-left:0}.menu-button{display:grid;place-items:center;border:0;background:transparent;color:#26364b}.content{padding:28px 22px 40px}.footer{padding:16px 22px}.planner-layout{grid-template-columns:1fr}.hero-decoration{width:210px}}
 @media(max-width:620px){.topbar{padding:0 16px}.content{padding:23px 15px 35px}.page-head{align-items:flex-start;flex-direction:column}.page-head h1{font-size:30px}.dashboard-hero{padding:27px 22px;min-height:250px}.dashboard-hero h2{font-size:38px}.hero-decoration{display:none}.destination-grid,.dashboard-shortcuts{grid-template-columns:1fr}.destination-card{height:165px}.form-row,.settings-details{grid-template-columns:1fr}.public-shell{padding:20px}.public-hero{padding:65px 0}.public-hero h1{font-size:48px}.public-trust{gap:13px}.public-footer{flex-direction:column}.auth-card{padding:26px 21px}.trip-status{display:none}}
+
+
+/* Dedicated AVENZA guide onboarding */
+.guide-shell{min-height:100vh;background:#f5f7fa;color:#18263a}
+.guide-topbar{height:76px;background:#101d30;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(20px,5vw,76px);border-bottom:1px solid #2c3d53}
+.guide-topbar .brand{padding:0}
+.guide-account{display:flex;align-items:center;gap:18px;color:#aeb9c8;font-size:11px}
+.guide-content{max-width:1260px;margin:0 auto;padding:44px clamp(18px,5vw,65px) 65px}
+.guide-welcome{background:linear-gradient(115deg,#13243a,#263d56);border-radius:16px;padding:42px 48px;color:#fff;display:flex;align-items:center;justify-content:space-between;min-height:260px;overflow:hidden;position:relative}
+.guide-welcome:after{content:'';position:absolute;width:330px;height:330px;border:1px solid #ffffff18;border-radius:50%;right:8%;top:-45%;box-shadow:0 0 0 42px #ffffff08,0 0 0 84px #ffffff05}
+.guide-welcome>div{position:relative;z-index:1}
+.guide-welcome h1{font:500 clamp(32px,4vw,48px)/1.12 'Playfair Display',Georgia,serif;margin:15px 0}
+.guide-welcome h1 em{color:#ddc58e}
+.guide-welcome p{max-width:560px;color:#c0cad7;font-size:13px;line-height:1.7;margin:0}
+.guide-welcome-icon{width:130px;height:130px;border:1px solid #d9c18e77;border-radius:50%;display:grid;place-items:center;color:#d9c18e;background:#ffffff08}
+.guide-progress-row{display:flex;justify-content:space-between;align-items:center;gap:25px;margin:34px 0 20px}
+.guide-progress-row h2{font-size:22px;margin:6px 0}.guide-progress-row p{font-size:11px;color:#84909e;margin:0}
+.guide-progress{display:flex;align-items:center;gap:12px;flex-shrink:0}
+.guide-progress>div{display:grid;justify-items:center;gap:5px;color:#8290a0}
+.guide-progress>div span{width:29px;height:29px;border:1px solid #d8dee6;border-radius:50%;display:grid;place-items:center;background:#fff;font-size:11px}
+.guide-progress>div.complete span{background:#d9c18e;border-color:#d9c18e;color:#17263a}
+.guide-progress small{font-size:9px}.guide-progress>i{width:25px;height:1px;background:#dce2e8;margin-top:-15px}
+.guide-layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(260px,.75fr);gap:18px;align-items:start}
+.guide-profile-form{padding:25px}
+.guide-profile-form .panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:17px;color:#9a8050}
+.guide-profile-form .panel-head h2{font-size:20px;color:#1c2d43;margin:6px 0}
+.guide-profile-form label{display:block;font-size:11px;font-weight:600;color:#536174;margin:13px 0}
+.guide-profile-form input,.guide-profile-form textarea{display:block;width:100%;margin-top:7px;padding:12px 13px;border:1px solid #dfe5eb;border-radius:7px;background:#fbfcfd;color:#24364b;font:12px 'DM Sans',sans-serif}
+.guide-profile-form textarea{min-height:112px;resize:vertical;line-height:1.6}
+.guide-profile-form input:focus,.guide-profile-form textarea:focus{outline:0;border-color:#b99a61;box-shadow:0 0 0 3px #b99a611c}
+.guide-profile-form .form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.field-hint{font-size:9px;color:#8c97a4;font-weight:400;margin-left:4px}
+.guide-side{display:grid;gap:14px}
+.guide-status-card,.guide-next-card{padding:20px}
+.guide-status-line{display:flex;align-items:center;gap:9px;margin:16px 0 8px;font-size:12px}
+.status-dot{width:9px;height:9px;border-radius:50%;background:#c4a15f}.status-dot.ready{background:#5f9670}
+.guide-status-card>p,.guide-next-card p{font-size:11px;line-height:1.65;color:#7e8998;margin:0}
+.guide-status-foot{display:flex;gap:9px;align-items:flex-start;border-top:1px solid #edf0f3;margin-top:17px;padding-top:14px;color:#9b8050}
+.guide-status-foot span{font-size:10px;line-height:1.55;color:#778495}
+.guide-tip{display:flex;gap:11px;padding:17px;background:#f4efe4;border:1px solid #e9dfc9;border-radius:11px;color:#9b8050}
+.guide-tip b{font-size:11px;color:#3c4654}.guide-tip p{font-size:10px;line-height:1.6;color:#777f89;margin:6px 0 0}
+.guide-next-card h3{font:500 20px 'Playfair Display',Georgia,serif;margin:12px 0 7px}
+.next-step-label{display:inline-block;margin-top:15px;padding:7px 9px;background:#f3eee3;border-radius:5px;color:#927749;font-size:9px;font-weight:800;letter-spacing:1px}
+@media(max-width:850px){.guide-progress-row{align-items:flex-start;flex-direction:column}.guide-layout{grid-template-columns:1fr}.guide-progress{width:100%;justify-content:space-between}.guide-progress>i{flex:1}}
+@media(max-width:560px){.guide-topbar{padding:0 15px}.guide-account>span{display:none}.guide-content{padding:22px 14px 40px}.guide-welcome{padding:28px 23px;min-height:230px}.guide-welcome-icon{display:none}.guide-welcome h1{font-size:34px}.guide-profile-form{padding:19px}.guide-profile-form .form-row{grid-template-columns:1fr}.guide-progress{gap:6px}.guide-progress>i{width:10px}.guide-progress small{font-size:8px}}
