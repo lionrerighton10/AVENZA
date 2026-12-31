@@ -150,6 +150,8 @@ export default function AuthPage() {
   </option>
 ))}
 </select>
+            </>
+          )}
 
           <label>Email address</label>
           <input
