@@ -4,7 +4,7 @@ import {
   LayoutDashboard, Compass, CalendarDays, Settings, Menu, X, Plus,
   ArrowRight, ArrowUpRight, MapPin, Plane, LogOut, ShieldCheck,
   Bot, Users, Wallet, Banknote, Siren, CheckCircle2, Clock3, Trash2,
-  Globe2, Sparkles, CircleHelp, LockKeyhole
+  Globe2, Sparkles, CircleHelp, LockKeyhole, Send, RotateCcw
 } from 'lucide-react';
 import { supabase } from './supabase';
 import AuthPage from './Auth.jsx';
@@ -96,7 +96,7 @@ function App() {
         <Route path="/app/planner" element={<Planner user={user}/>}/>
         <Route path="/app/settings" element={<SettingsPage user={user} signOut={signOut}/>}/>
         <Route path="/app/scam-shield" element={<ComingSoon title="Scam Shield" description="A proper review service is being built. Until it is connected, don't treat this page as an automated scam detector." icon={ShieldCheck}/>}/>
-        <Route path="/app/assistant" element={<ComingSoon title="AI travel assistant" description="The assistant will be enabled after a secure server-side AI connection is configured." icon={Bot}/>}/>
+        <Route path="/app/assistant" element={<TravelAssistant user={user}/>}/>
         <Route path="/app/guides" element={<GuideMarketplace user={user}/>}/>
         <Route path="/app/currency" element={<ComingSoon title="Currency exchange" description="Live exchange rates will appear here once a trusted rates provider is connected. No stale sample rates are shown." icon={Banknote}/>}/>
         <Route path="/app/wallet" element={<ComingSoon title="Travel wallet" description="Secure document storage and payment features are not enabled yet. Do not upload sensitive documents here." icon={Wallet}/>}/>
@@ -187,6 +187,53 @@ function GuideMarketplace({user}) {
     {error&&<p className="form-error" role="alert">{error}</p>}{feedback&&<p className="form-success" role="status">{feedback}</p>}
     {loading?<div className="panel empty-state">Loading verified guide experiences…</div>:filtered.length?<div className="marketplace-grid">{filtered.map(item=><article className="panel marketplace-card" key={item.id}><div className="marketplace-gallery">{item.photo_urls?.length?item.photo_urls.slice(0,3).map((url,i)=><img src={url} alt={item.title+' '+(i+1)} key={url}/>):<div className="marketplace-placeholder"><Compass size={32}/><span>LOCAL EXPERIENCE</span></div>}</div><div className="marketplace-card-body"><div className="guide-experience-meta"><span>{item.category}</span><span>{item.duration_hours} hours</span></div><h2>{item.title}</h2><p>{item.description}</p><div className="marketplace-guide"><div className="marketplace-guide-avatar">{item.guide_profiles?.photo_url?<img src={item.guide_profiles.photo_url} alt={item.guide_profiles.display_name}/>:<Users size={18}/>}</div><div><b>{item.guide_profiles?.display_name}</b><small><MapPin size={12}/> {item.guide_profiles?.city}, {item.guide_profiles?.country}</small></div><span className="verified-label"><ShieldCheck size={14}/> Verified</span></div><div className="marketplace-card-foot"><b>{item.currency} {Number(item.price).toLocaleString()} <small>/ guest</small></b><button className="btn btn-gold" onClick={()=>setSelected(item)}>Request booking</button></div></div></article>)}</div>:<div className="panel empty-state"><div className="empty-icon"><Users size={23}/></div><h3>No verified experiences available yet</h3><p>Published listings appear here after the guide has completed verification.</p></div>}
     {selected&&<div className="booking-modal-backdrop" role="presentation" onClick={()=>setSelected(null)}><section className="panel booking-modal" role="dialog" aria-modal="true" aria-labelledby="booking-title" onClick={e=>e.stopPropagation()}><button className="icon-button booking-close" onClick={()=>setSelected(null)} aria-label="Close">×</button><div className="eyebrow">BOOKING REQUEST</div><h2 id="booking-title">{selected.title}</h2><p>Choose a preferred date and group size. This sends a request, not a confirmed booking.</p><form className="guide-profile-form" onSubmit={requestBooking}><label>Preferred date<input required type="date" min={new Date().toISOString().slice(0,10)} value={date} onChange={e=>setDate(e.target.value)}/></label><label>Number of guests<input required type="number" min="1" max={selected.group_size} value={guests} onChange={e=>setGuests(e.target.value)}/></label><label>Message to the guide<textarea maxLength="800" value={message} onChange={e=>setMessage(e.target.value)} placeholder="Any details the guide should know?"/></label><button className="btn btn-gold" type="submit">Send booking request</button></form></section></div>}
+  </>;
+}
+
+
+function TravelAssistant({ user }) {
+  const [messages,setMessages]=useState([{role:'assistant',content:`Hello ${user.user_metadata?.display_name?.split(' ')[0] || 'there'} — I’m your AVENZA travel assistant. Tell me where you’re thinking of going, or what you’d like help planning.`}]);
+  const [draft,setDraft]=useState('');
+  const [sending,setSending]=useState(false);
+  const [error,setError]=useState('');
+  const [used,setUsed]=useState(false);
+  const suggestions=['Plan a 3-day trip to Mombasa','Help me build a realistic travel budget','What should I pack for a week away?','Create a relaxed weekend itinerary'];
+  async function sendMessage(value) {
+    const text=value.trim();
+    if(!text || sending)return;
+    const next=[...messages,{role:'user',content:text}];
+    setMessages(next);setDraft('');setError('');setSending(true);
+    const {data,error:invokeError}=await supabase.functions.invoke('avenza-travel-assistant',{body:{messages:next.slice(-16)}});
+    if(invokeError || data?.error) {
+      setError(data?.error || invokeError?.message || 'The assistant could not reply. Please try again.');
+    } else if(data?.answer) {
+      setMessages(current=>[...current,{role:'assistant',content:data.answer}]);
+      setUsed(true);
+    } else setError('The assistant returned an empty response. Please try again.');
+    setSending(false);
+  }
+  function resetChat(){setMessages([{role:'assistant',content:'New conversation started. Where would you like to go, or what can I help you plan?'}]);setError('');setUsed(false);}
+  return <>
+    <PageHead eyebrow="YOUR PERSONAL TRAVEL COMPANION" title="Ask AVENZA." description="Plan journeys, explore ideas and get practical travel guidance in one conversation." action={<button className="btn btn-outline" onClick={resetChat}><RotateCcw size={15}/> New chat</button>}/>
+    <div className="ai-assistant-layout">
+      <section className="ai-chat-panel">
+        <div className="ai-chat-top"><div className="ai-online-mark"><Bot size={20}/></div><div><b>AVENZA AI</b><small>Travel planning assistant</small></div><span className="ai-secure-pill"><span/> Private session</span></div>
+        <div className="ai-chat-messages">
+          {messages.map((item,index)=><div className={'ai-message '+(item.role==='user'?'from-user':'from-ai')} key={index}><div className="ai-message-avatar">{item.role==='user'?'YOU':<Sparkles size={15}/>}</div><div className="ai-message-content"><div className="ai-message-name">{item.role==='user'?'YOU':'AVENZA AI'}</div><p>{item.content}</p></div></div>)}
+          {sending&&<div className="ai-message from-ai"><div className="ai-message-avatar"><Sparkles size={15}/></div><div className="ai-message-content"><div className="ai-message-name">AVENZA AI</div><p className="ai-typing">Thinking through your travel question…</p></div></div>}
+        </div>
+        {error&&<div className="ai-error" role="alert">{error}</div>}
+        <form className="ai-compose" onSubmit={e=>{e.preventDefault();sendMessage(draft);}}>
+          <input aria-label="Message AVENZA AI" value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Ask about a destination, itinerary, budget…" maxLength={2000} disabled={sending}/>
+          <button className="btn btn-gold" type="submit" disabled={sending||!draft.trim()}><Send size={16}/> Send</button>
+        </form>
+        <div className="ai-disclaimer">Travel details can change. Verify visas, prices, bookings and safety advice with official providers before making decisions.</div>
+      </section>
+      <aside className="ai-side-panel">
+        <section className="panel ai-suggestions"><div className="eyebrow">GET STARTED</div><h3>What are we planning?</h3><p>Choose a prompt to start a conversation.</p>{suggestions.map(s=><button key={s} onClick={()=>sendMessage(s)} disabled={sending}>{s}<ArrowUpRight size={14}/></button>)}</section>
+        <section className="ai-guidance-card"><ShieldCheck size={19}/><div><b>Thoughtful travel guidance</b><p>AVENZA helps you plan and research. It does not make bookings or replace official travel advice.</p></div></section>
+      </aside>
+    </div>
   </>;
 }
 
