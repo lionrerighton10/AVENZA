@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { NavLink, Route, Routes, useNavigate } from 'react-router-dom';
+import React, { useEffect, useMemo, useState } from 'react';
+import { NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Compass, ShieldCheck, Bot, MapPinned, Users, MessageCircle,
   Wallet, Banknote, Siren, CalendarDays, Settings, Search, Bell, Menu, X,
@@ -29,6 +29,64 @@ const destinations = [
 ];
 
 function App(){
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [session, setSession] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    if (!supabase) {
+      setAuthLoading(false);
+      return undefined;
+    }
+
+    supabase.auth.getSession()
+      .then(({ data }) => {
+        if (active) {
+          setSession(data.session);
+          setAuthLoading(false);
+        }
+      })
+      .catch(() => {
+        if (active) setAuthLoading(false);
+      });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      setSession(nextSession);
+      setAuthLoading(false);
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (session && location.pathname === '/auth') {
+      navigate('/app', { replace: true });
+    }
+  }, [session, location.pathname, navigate]);
+
+  async function signOut() {
+    if (supabase) await supabase.auth.signOut();
+    navigate('/auth', { replace: true });
+  }
+
+  if (authLoading) {
+    return <div className="auth-page"><section className="auth-card"><h1>AVENZA</h1><p>Preparing your travel workspace…</p></section></div>;
+  }
+
+  if (!session) {
+    return location.pathname === '/auth'
+      ? <AuthPage />
+      : <Landing onStart={() => navigate('/auth')} />;
+  }
+
+  const accountName = session.user.user_metadata?.display_name || session.user.email?.split('@')[0] || 'Traveller';
+  const accountInitials = accountName.split(/\\s+/).map(part => part[0]).slice(0, 2).join('').toUpperCase();
+
   const [role,setRole]=useState('traveller');
   const [menuOpen,setMenuOpen]=useState(false);
   const [toast,setToast]=useState('');
@@ -55,10 +113,10 @@ function App(){
       <div className="brand"><div className="brand-mark">A</div><div><b>AVENZA</b><small>TRAVEL, INTELLIGENTLY</small></div><button className="mobile-close" onClick={()=>setMenuOpen(false)}><X size={18}/></button></div>
       <div className="workspace-label">WORKSPACE</div>
       <nav>{nav.map(([label,path,Icon])=><NavLink key={path} to={path} end={path==='/app'} onClick={()=>setMenuOpen(false)} className={({isActive})=>`nav-link ${isActive?'active':''}`}><Icon size={18}/><span>{label}</span>{label==='Messages'&&<i className="nav-dot"/>}</NavLink>)}</nav>
-      <div className="sidebar-bottom"><div className="upgrade-mini"><Sparkles size={17}/><b>Travel with more confidence</b><p>Unlock advanced travel intelligence.</p><NavLink to="/app/plans">Explore plans <ArrowUpRight size={14}/></NavLink></div><NavLink className="nav-link" to="/app/settings"><Settings size={18}/> Settings</NavLink><div className="profile-mini"><div className="avatar">LB</div><div><b>Traveller account</b><small>Free membership</small></div><ChevronRight size={16}/></div></div>
+      <div className="sidebar-bottom"><div className="upgrade-mini"><Sparkles size={17}/><b>Travel with more confidence</b><p>Unlock advanced travel intelligence.</p><NavLink to="/app/plans">Explore plans <ArrowUpRight size={14}/></NavLink></div><NavLink className="nav-link" to="/app/settings"><Settings size={18}/> Settings</NavLink><div className="profile-mini"><div className="avatar">{accountInitials}</div><div><b>{accountName}</b><small>{session.user.email}</small></div><ChevronRight size={16}/></div></div>
     </aside>
     <main className="main-area">
-      <header className="topbar"><button className="menu-button" onClick={()=>setMenuOpen(true)}><Menu/></button><div className="breadcrumb">AVENZA <span>/</span> <b>Travel workspace</b></div><div className="top-actions"><span className="status-pill"><i/> Demo workspace</span><button className="icon-button" onClick={()=>notify('You are all caught up.')}><Bell size={18}/></button><div className="avatar small">LB</div></div></header>
+      <header className="topbar"><button className="menu-button" onClick={()=>setMenuOpen(true)}><Menu/></button><div className="breadcrumb">AVENZA <span>/</span> <b>Travel workspace</b></div><div className="top-actions"><span className="status-pill"><i/> Signed in</span><button className="icon-button" onClick={()=>notify('You are all caught up.')}><Bell size={18}/></button><div className="avatar small">{accountInitials}</div></div></header>
       <div className="content"><Routes>
         <Route path="/auth" element={<AuthPage/>}/>
         <Route path="/" element={<Landing onStart={()=>location.href='#/auth'} />}/>
@@ -73,7 +131,7 @@ function App(){
         <Route path="/app/wallet" element={<WalletPage/>}/>
         <Route path="/app/emergency" element={<Emergency/>}/>
         <Route path="/app/plans" element={<Plans plan={plan} setPlan={setPlan}/>}/>
-        <Route path="/app/settings" element={<SettingsPage role={role} setRole={setRole} notify={notify}/>}/>
+        <Route path="/app/settings" element={<SettingsPage user={session.user} signOut={signOut}/>}/>
         <Route path="/app/admin" element={<Admin/>}/>
         <Route path="*" element={<Dashboard notify={notify}/>}/>
       </Routes></div>
@@ -84,8 +142,8 @@ function App(){
 }
 
 function PageHead({eyebrow,title,desc,action}){return <div className="page-head"><div><div className="eyebrow">{eyebrow}</div><h1>{title}</h1><p>{desc}</p></div>{action}</div>}
-function Dashboard({notify}){return <><PageHead eyebrow="MONDAY, 28 DECEMBER 2026" title="Your journey, at a glance." desc="A calmer, smarter way to prepare for wherever you're going." action={<button className="btn btn-gold" onClick={()=>location.href='/app/planner'}><Plus size={16}/> Plan a trip</button>}/>
-  <section className="hero-banner"><div className="hero-copy"><span className="overline"><Sparkles size={14}/> YOUR TRAVEL COMPANION</span><h2>See the world.<br/><em>Feel prepared.</em></h2><p>Plan thoughtfully, understand local places and connect with people who know them best.</p><button className="btn btn-light" onClick={()=>location.href='/app/explore'}>Explore destinations <ArrowRight size={16}/></button></div><div className="hero-orbit"><div className="orbit-ring"/><div className="orbit-core"><Globe2 size={58}/></div><span className="orbit-label label-one">DISCOVER</span><span className="orbit-label label-two">CONNECT</span><span className="orbit-label label-three">GO CONFIDENTLY</span></div></section>
+function Dashboard({notify}){return <><PageHead eyebrow="YOUR TRAVEL OVERVIEW" title="Your journey, at a glance." desc="A calmer, smarter way to prepare for wherever you're going." action={<button className="btn btn-gold" onClick={()=>location.hash='#/app/planner'}><Plus size={16}/> Plan a trip</button>}/>
+  <section className="hero-banner"><div className="hero-copy"><span className="overline"><Sparkles size={14}/> YOUR TRAVEL COMPANION</span><h2>See the world.<br/><em>Feel prepared.</em></h2><p>Plan thoughtfully, understand local places and connect with people who know them best.</p><button className="btn btn-light" onClick={()=>location.hash='#/app/explore'}>Explore destinations <ArrowRight size={16}/></button></div><div className="hero-orbit"><div className="orbit-ring"/><div className="orbit-core"><Globe2 size={58}/></div><span className="orbit-label label-one">DISCOVER</span><span className="orbit-label label-two">CONNECT</span><span className="orbit-label label-three">GO CONFIDENTLY</span></div></section>
   <div className="section-title"><div><div className="eyebrow">YOUR TOOLS</div><h2>Travel essentials</h2></div><span className="muted">Everything in one place</span></div>
   <div className="tool-grid">
     <ToolCard icon={ShieldCheck} title="Scam Shield" text="Review suspicious offers and learn what to watch for." path="/app/scam-shield" tone="gold"/>
@@ -93,7 +151,7 @@ function Dashboard({notify}){return <><PageHead eyebrow="MONDAY, 28 DECEMBER 202
     <ToolCard icon={Users} title="Find local guides" text="Meet local experts and plan an experience." path="/app/guides" tone="green"/>
     <ToolCard icon={Banknote} title="Currency exchange" text="Estimate what your money converts to." path="/app/currency" tone="purple"/>
   </div>
-  <div className="section-title"><div><div className="eyebrow">INSPIRATION</div><h2>Places worth discovering</h2></div><a href="/app/explore" className="text-link">View destinations <ArrowRight size={15}/></a></div>
+  <div className="section-title"><div><div className="eyebrow">INSPIRATION</div><h2>Places worth discovering</h2></div><a href="#/app/explore" className="text-link">View destinations <ArrowRight size={15}/></a></div>
   <div className="destination-grid">{destinations.slice(0,3).map(d=><DestinationCard key={d.name} d={d}/>)}</div>
   <div className="bottom-grid"><div className="panel"><div className="panel-head"><div><div className="eyebrow">TRIP OVERVIEW</div><h3>Your next adventure</h3></div><CalendarDays size={19}/></div><div className="empty-trip"><div className="empty-icon"><Plane size={22}/></div><b>Your next trip starts here</b><p>Create an itinerary and keep the important details together.</p><a href="/app/planner" className="text-link">Create a trip <ArrowRight size={14}/></a></div></div><div className="panel safety-panel"><div className="panel-head"><div><div className="eyebrow">TRAVEL SMART</div><h3>A little preparation goes far</h3></div><ShieldCheck size={19}/></div><p>Check local guidance, confirm who you're booking with and understand payment terms before committing.</p><a href="/app/scam-shield" className="text-link">Open Scam Shield <ArrowRight size={14}/></a></div></div>
 </>}
@@ -109,7 +167,7 @@ function Currency({amount,setAmount,from,setFrom,to,setTo,converted}){const curr
 function WalletPage(){return <><PageHead eyebrow="KEEP THE DETAILS TOGETHER" title="Your travel wallet." desc="A central place for your trip documents, bookings and spending records."/><div className="wallet-stats"><div className="stat-card"><span>TRIP BUDGET</span><b>$1,500</b><small>Example budget</small></div><div className="stat-card"><span>SPENT SO FAR</span><b>$420</b><small>Example expenses</small></div><div className="stat-card"><span>REMAINING</span><b>$1,080</b><small>Illustrative balance</small></div></div><div className="two-col"><div className="panel"><h3>Travel documents</h3>{['Passport details','Travel insurance','Flight confirmations','Accommodation bookings'].map(x=><div className="file-row" key={x}><LockKeyhole size={17}/><span>{x}</span><span className="muted">Not added</span></div>)}<button className="btn btn-outline" onClick={()=>alert('Secure document upload will be connected with private storage.')}> <Plus size={16}/> Add document</button></div><div className="panel"><h3>Recent expenses</h3><div className="expense-row"><span>Transport</span><b>$35</b></div><div className="expense-row"><span>Food</span><b>$48</b></div><div className="expense-row"><span>Activities</span><b>$75</b></div><p className="muted tiny">Sample entries only. No real spending is stored.</p></div></div></>}
 function Emergency(){return <><PageHead eyebrow="HELP WHEN IT MATTERS" title="Emergency centre." desc="Find the right official help and prepare important information before you need it."/><div className="emergency-banner"><Siren size={26}/><div><b>Immediate danger?</b><p>Contact the local emergency service for your current location. Do not rely on this demo app as an emergency dispatch service.</p></div></div><div className="tool-grid"><ToolCard icon={BriefcaseBusiness} title="Embassy information" text="Find your country's official diplomatic support." path="/app/explore" tone="blue"/><ToolCard icon={MapPin} title="Nearby medical help" text="Look up hospitals and clinics using verified local sources." path="/app/explore" tone="green"/><ToolCard icon={Languages} title="Emergency phrases" text="Prepare simple phrases to ask for help." path="/app/assistant" tone="purple"/><ToolCard icon={ShieldCheck} title="Travel safety guidance" text="Review practical steps for common disruptions." path="/app/scam-shield" tone="gold"/></div></>}
 function Plans({plan,setPlan}){return <><PageHead eyebrow="AVENZA MEMBERSHIP" title="Travel with more confidence." desc="Choose the level of travel intelligence and convenience that fits your journeys."/><div className="plans-grid">{[{name:'Explorer',price:'Free',features:['Destination essentials','Basic scam awareness','Limited AI questions','Basic trip planning']},{name:'Plus',price:'$5.99 / month',features:['Expanded AI assistance','Advanced scam review','Trip planning tools','Currency and budget tools','Guide messaging and booking tools']},{name:'Premium',price:'$11.99 / month',features:['Everything in Plus','Offline destination guides','Multiple trip management','Advanced alerts','Priority AI allowance']}].map(p=><div className={`plan-card ${plan===p.name?'selected':''}`} key={p.name}>{p.name==='Plus'&&<span className="popular">POPULAR</span>}<h3>{p.name}</h3><strong>{p.price}</strong><ul>{p.features.map(f=><li key={f}><CheckCircle2 size={15}/>{f}</li>)}</ul><button className={plan===p.name?'btn btn-gold':'btn btn-outline'} onClick={()=>setPlan(p.name)}>{plan===p.name?'Selected':'Choose '+p.name}</button></div>)}</div><p className="muted tiny">Demo pricing only. Checkout, subscription entitlements, taxes and billing are not connected.</p></>}
-function SettingsPage({role,setRole,notify}){return <><PageHead eyebrow="YOUR ACCOUNT" title="Settings" desc="Manage your account type and preferences."/><div className="panel settings-panel"><h3>Preview account role</h3><p className="muted">Switch roles to preview the different platform experiences. Authentication and role permissions are not connected yet.</p><div className="role-switch">{['traveller','guide','admin'].map(r=><button className={role===r?'active':''} key={r} onClick={()=>{setRole(r);notify(`Preview role set to ${r}.`)}}>{r[0].toUpperCase()+r.slice(1)}</button>)}</div><h3>Account security</h3><p className="muted">Supabase authentication and secure account recovery will be connected during backend integration.</p></div></>}
+function SettingsPage({user,signOut}){const displayName=user.user_metadata?.display_name||user.email?.split('@')[0]||'Traveller';return <><PageHead eyebrow="YOUR ACCOUNT" title="Settings" desc="View your account details and manage your sign-in session."/><div className="panel settings-panel"><h3>Account information</h3><div className="check-row"><b>Name</b><span>{displayName}</span></div><div className="check-row"><b>Email</b><span>{user.email}</span></div><div className="check-row"><b>Account created</b><span>{user.created_at?new Date(user.created_at).toLocaleDateString(): '—'}</span></div><div className="check-row"><b>Email confirmed</b><span>{user.email_confirmed_at?'Yes':'Pending'}</span></div><h3 style={{marginTop:24}}>Security</h3><p className="muted">Your account is managed through Supabase authentication. Never share your password or sign-in codes.</p><button className="btn btn-outline" onClick={signOut}><LogOut size={16}/> Sign out</button></div></>}
 function Admin(){return <><PageHead eyebrow="PLATFORM OPERATIONS" title="Admin overview." desc="The future control room for trust, safety and marketplace operations."/><div className="wallet-stats"><div className="stat-card"><span>GUIDE APPLICATIONS</span><b>—</b><small>Awaiting backend</small></div><div className="stat-card"><span>OPEN REPORTS</span><b>—</b><small>Awaiting backend</small></div><div className="stat-card"><span>ACTIVE BOOKINGS</span><b>—</b><small>Awaiting backend</small></div></div><div className="panel"><h3>Admin capabilities planned</h3>{['Review guide identity and credentials','Approve, reject or request more information','Moderate scam and community reports','Manage users and account restrictions','Review bookings, refunds and disputes','Manage subscription plans and platform settings'].map(x=><div className="check-row" key={x}><CheckCircle2 size={16}/>{x}</div>)}</div></>}
 function Landing({onStart}){return <div className="landing"><div className="landing-nav"><div className="brand"><div className="brand-mark">A</div><b>AVENZA</b></div><button className="btn btn-gold" onClick={onStart}>Open preview <ArrowRight size={16}/></button></div><div className="landing-hero"><div className="eyebrow">A MORE THOUGHTFUL WAY TO TRAVEL</div><h1>Explore more.<br/><em>Experience everything.</em></h1><p>Travel intelligence, trusted local connections and practical guidance — together in one place.</p><button className="btn btn-gold" onClick={onStart}>Explore Avenza <ArrowRight size={16}/></button></div><div className="landing-features"><span><ShieldCheck/> Travel with awareness</span><span><Users/> Meet local guides</span><span><Globe2/> Understand every destination</span></div></div>}
 export default App;
