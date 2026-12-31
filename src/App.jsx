@@ -110,97 +110,63 @@ function App() {
 
 
 function GuideWorkspace({ user, signOut }) {
-  const [profile, setProfile] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState('');
-  const [error, setError] = useState('');
-  const [form, setForm] = useState({
-    display_name: user.user_metadata?.display_name || '',
-    country: user.user_metadata?.country || 'Kenya',
-    city: '',
-    bio: '',
-    languages: 'English, Swahili',
-    experience_years: '0',
-    specialties: ''
-  });
-  useEffect(() => {
-    let active = true;
-    supabase.from('guide_profiles').select('*').eq('user_id', user.id).maybeSingle().then(({data,error:loadError}) => {
-      if (!active) return;
-      if (loadError) setError(loadError.message);
-      if (data) {
-        setProfile(data);
-        setForm({
-          display_name: data.display_name || '',
-          country: data.country || 'Kenya',
-          city: data.city || '',
-          bio: data.bio || '',
-          languages: (data.languages || []).join(', '),
-          experience_years: String(data.experience_years ?? 0),
-          specialties: (data.specialties || []).join(', ')
-        });
-      }
-      setLoading(false);
-    });
-    return () => { active = false; };
-  }, [user.id]);
-  function change(key,value) { setForm(current => ({...current,[key]:value})); }
-  async function saveProfile(event) {
-    event.preventDefault();
-    setSaving(true); setMessage(''); setError('');
-    const payload = {
-      user_id: user.id,
-      display_name: form.display_name.trim(),
-      country: form.country.trim(),
-      city: form.city.trim(),
-      bio: form.bio.trim(),
-      languages: form.languages.split(',').map(x=>x.trim()).filter(Boolean),
-      experience_years: Number(form.experience_years || 0),
-      specialties: form.specialties.split(',').map(x=>x.trim()).filter(Boolean),
-      updated_at: new Date().toISOString()
-    };
-    const {data,error:saveError} = await supabase.from('guide_profiles').upsert(payload,{onConflict:'user_id'}).select().single();
-    if (saveError) setError(saveError.message);
-    else { setProfile(data); setMessage('Your guide profile has been saved.'); }
-    setSaving(false);
-  }
-  const complete = Boolean(profile?.display_name && profile?.city && profile?.bio);
+  const [profile,setProfile]=useState(null),[experiences,setExperiences]=useState([]),[availability,setAvailability]=useState([]);
+  const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[uploading,setUploading]=useState(false),[message,setMessage]=useState(''),[error,setError]=useState('');
+  const [form,setForm]=useState({display_name:user.user_metadata?.display_name||'',country:user.user_metadata?.country||'Kenya',city:'',bio:'',languages:'English, Swahili',experience_years:'0',specialties:''});
+  const [experience,setExperience]=useState({title:'',description:'',location:'',duration_hours:'2',price:'0',currency:'KES',group_size:'6',category:'Culture'});
+  const weekdays=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  useEffect(()=>{let active=true;Promise.all([
+    supabase.from('guide_profiles').select('*').eq('user_id',user.id).maybeSingle(),
+    supabase.from('guide_experiences').select('*').eq('user_id',user.id).order('created_at',{ascending:false}),
+    supabase.from('guide_availability').select('*').eq('user_id',user.id).order('weekday')
+  ]).then(([p,e,a])=>{if(!active)return;if(p.error)setError(p.error.message);if(p.data){setProfile(p.data);setForm({display_name:p.data.display_name||'',country:p.data.country||'Kenya',city:p.data.city||'',bio:p.data.bio||'',languages:(p.data.languages||[]).join(', '),experience_years:String(p.data.experience_years??0),specialties:(p.data.specialties||[]).join(', ')});}if(e.error)setError(e.error.message);else setExperiences(e.data||[]);if(a.error)setError(a.error.message);else setAvailability(a.data||[]);setLoading(false);});return()=>{active=false};},[user.id]);
+  function change(key,value){setForm(current=>({...current,[key]:value}));}
+  async function uploadImages(files,folder){const uploaded=[];for(const file of Array.from(files||[])){if(!file.type.startsWith('image/')||file.size>5*1024*1024)throw new Error('Choose image files up to 5 MB each.');const safe=file.name.toLowerCase().replace(/[^a-z0-9.-]/g,'-');const path=user.id+'/'+folder+'/'+crypto.randomUUID()+'-'+safe;const {error:uploadError}=await supabase.storage.from('guide-media').upload(path,file,{contentType:file.type});if(uploadError)throw uploadError;uploaded.push(supabase.storage.from('guide-media').getPublicUrl(path).data.publicUrl);}return uploaded;}
+  async function saveProfile(event){event.preventDefault();setSaving(true);setMessage('');setError('');const payload={user_id:user.id,display_name:form.display_name.trim(),country:form.country.trim(),city:form.city.trim(),bio:form.bio.trim(),languages:form.languages.split(',').map(x=>x.trim()).filter(Boolean),experience_years:Number(form.experience_years||0),specialties:form.specialties.split(',').map(x=>x.trim()).filter(Boolean),updated_at:new Date().toISOString()};const {data,error:saveError}=await supabase.from('guide_profiles').upsert(payload,{onConflict:'user_id'}).select().single();if(saveError)setError(saveError.message);else{setProfile(data);setMessage('Your guide profile has been saved.');}setSaving(false);}
+  async function uploadAvatar(file){if(!file)return;setUploading(true);setError('');try{const urls=await uploadImages([file],'profile');const {data,error:saveError}=await supabase.from('guide_profiles').update({photo_url:urls[0]}).eq('user_id',user.id).select().single();if(saveError)throw saveError;setProfile(data);setMessage('Profile photo updated.');}catch(e){setError(e.message||'Photo upload failed.');}setUploading(false);}
+  async function createExperience(event){event.preventDefault();setError('');setMessage('');if(!profile?.id){setError('Save your guide profile first.');return;}setSaving(true);try{const files=document.getElementById('guide-experience-photos')?.files;const photos=await uploadImages(files,'experiences');const payload={...experience,guide_id:profile.id,user_id:user.id,duration_hours:Number(experience.duration_hours),price:Number(experience.price),group_size:Number(experience.group_size),photo_urls:photos};const {data,error:createError}=await supabase.from('guide_experiences').insert(payload).select().single();if(createError)throw createError;setExperiences(current=>[data,...current]);setExperience({title:'',description:'',location:form.city||'',duration_hours:'2',price:'0',currency:'KES',group_size:'6',category:'Culture'});const input=document.getElementById('guide-experience-photos');if(input)input.value='';setMessage('Experience saved as a draft.');}catch(e){setError(e.message||'Could not save experience.');}setSaving(false);}
+  async function togglePublished(item){const {data,error:updateError}=await supabase.from('guide_experiences').update({is_published:!item.is_published,updated_at:new Date().toISOString()}).eq('id',item.id).select().single();if(updateError)setError(updateError.message);else setExperiences(current=>current.map(x=>x.id===item.id?data:x));}
+  async function removeExperience(item){const {error:deleteError}=await supabase.from('guide_experiences').delete().eq('id',item.id);if(deleteError)setError(deleteError.message);else setExperiences(current=>current.filter(x=>x.id!==item.id));}
+  async function toggleDay(day){if(!profile?.id){setError('Save your guide profile first.');return;}const existing=availability.find(x=>x.weekday===day);const result=existing?await supabase.from('guide_availability').update({is_available:!existing.is_available}).eq('id',existing.id).select().single():await supabase.from('guide_availability').insert({guide_id:profile.id,user_id:user.id,weekday:day,start_time:'09:00',end_time:'17:00',is_available:true}).select().single();if(result.error)setError(result.error.message);else setAvailability(current=>existing?current.map(x=>x.id===existing.id?result.data:x):[...current,result.data]);}
+  async function changeHours(day,field,value){const item=availability.find(x=>x.weekday===day);if(!item)return;const {data,error:saveError}=await supabase.from('guide_availability').update({[field]:value}).eq('id',item.id).select().single();if(saveError)setError(saveError.message);else setAvailability(current=>current.map(x=>x.id===item.id?data:x));}
+  const complete=Boolean(profile?.display_name&&profile?.city&&profile?.bio);
   return <div className="guide-shell">
-    <header className="guide-topbar">
-      <Link to="/app" className="brand"><span className="brand-mark">A</span><span><b>AVENZA</b><small>GUIDE STUDIO</small></span></Link>
-      <div className="guide-account"><span>{user.email}</span><button className="btn btn-outline" onClick={signOut}><LogOut size={15}/> Sign out</button></div>
-    </header>
+    <header className="guide-topbar"><Link to="/app" className="brand"><span className="brand-mark">A</span><span><b>AVENZA</b><small>GUIDE STUDIO</small></span></Link><div className="guide-account"><span>{user.email}</span><button className="btn btn-outline" onClick={signOut}><LogOut size={15}/> Sign out</button></div></header>
     <main className="guide-content">
-      <div className="guide-welcome">
-        <div><div className="eyebrow">AVENZA FOR LOCAL GUIDES</div><h1>Turn local knowledge<br/><em>into meaningful journeys.</em></h1><p>Create your guide profile so travellers can learn about your expertise and request experiences with you.</p></div>
-        <div className="guide-welcome-icon"><Compass size={54}/></div>
-      </div>
-      <div className="guide-progress-row"><div><span className="eyebrow">YOUR SETUP</span><h2>Guide onboarding</h2><p>First, introduce yourself. You can add tours and availability in the next stage.</p></div><div className="guide-progress"><div className={complete?'complete':''}><span>{complete?'✓':'1'}</span><small>Profile</small></div><i/><div><span>2</span><small>Services</small></div><i/><div><span>3</span><small>Availability</small></div><i/><div><span>4</span><small>Review</small></div></div></div>
-      <div className="guide-layout">
-        <form className="panel guide-profile-form" onSubmit={saveProfile}>
-          <div className="panel-head"><div><div className="eyebrow">STEP 1 · YOUR DETAILS</div><h2>Build your guide profile</h2></div><Users size={22}/></div>
-          {loading ? <p className="muted">Loading your guide profile…</p> : <>
+      <div className="guide-welcome"><div><div className="eyebrow">AVENZA FOR LOCAL GUIDES</div><h1>Show travellers<br/><em>what makes your place special.</em></h1><p>Add real photos, create experiences and choose the days you can welcome guests.</p></div><div className="guide-welcome-icon"><Compass size={54}/></div></div>
+      <div className="guide-progress-row"><div><span className="eyebrow">YOUR SETUP</span><h2>Guide studio</h2><p>Build your listing step by step. Nothing is publicly listed until you publish it.</p></div><div className="guide-progress"><div className={complete?'complete':''}><span>{complete?'✓':'1'}</span><small>Profile</small></div><i/><div className={experiences.length?'complete':''}><span>{experiences.length?'✓':'2'}</span><small>Experiences</small></div><i/><div className={availability.length?'complete':''}><span>{availability.length?'✓':'3'}</span><small>Availability</small></div><i/><div><span>4</span><small>Review</small></div></div></div>
+      {error&&<p className="form-error guide-alert" role="alert">{error}</p>}{message&&<p className="form-success guide-alert" role="status">{message}</p>}
+      {loading?<div className="panel empty-state">Loading your guide studio…</div>:<>
+        <section className="guide-section"><div className="guide-section-heading"><div><div className="eyebrow">STEP 1 · YOUR IDENTITY</div><h2>Profile and photos</h2><p>Help travellers recognise you and understand your local expertise.</p></div></div>
+          <div className="guide-layout"><form className="panel guide-profile-form" onSubmit={saveProfile}>
+            <div className="guide-photo-row"><div className="guide-avatar">{profile?.photo_url?<img src={profile.photo_url} alt="Your guide profile"/>:<Users size={30}/>}</div><div><b>Profile photo</b><p>JPG, PNG or WebP, up to 5 MB.</p><label className="btn btn-outline guide-upload-label">{uploading?'Uploading…':'Upload photo'}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading} onChange={e=>uploadAvatar(e.target.files?.[0])}/></label></div></div>
             <label>Public name<input required maxLength="100" value={form.display_name} onChange={e=>change('display_name',e.target.value)} placeholder="How travellers should know you"/></label>
             <div className="form-row"><label>Country<input required maxLength="80" value={form.country} onChange={e=>change('country',e.target.value)}/></label><label>City or area<input required maxLength="100" value={form.city} onChange={e=>change('city',e.target.value)} placeholder="e.g. Kerugoya"/></label></div>
-            <label>About you<textarea required maxLength="1200" value={form.bio} onChange={e=>change('bio',e.target.value)} placeholder="Tell travellers about your local knowledge, approach and the experiences you enjoy sharing."/></label>
-            <label>Languages <span className="field-hint">Separate each language with a comma</span><input value={form.languages} onChange={e=>change('languages',e.target.value)} placeholder="English, Swahili"/></label>
-            <div className="form-row"><label>Years of guiding experience<input type="number" min="0" max="80" value={form.experience_years} onChange={e=>change('experience_years',e.target.value)}/></label><label>Specialties <span className="field-hint">Comma-separated</span><input value={form.specialties} onChange={e=>change('specialties',e.target.value)} placeholder="Culture, hiking, food"/></label></div>
-            {error && <p className="form-error" role="alert">{error}</p>}{message && <p className="form-success" role="status">{message}</p>}
-            <button className="btn btn-gold" type="submit" disabled={saving}>{saving?'Saving profile…':<><CheckCircle2 size={16}/> Save guide profile</>}</button>
-          </>}
-        </form>
-        <aside className="guide-side">
-          <section className="panel guide-status-card"><div className="eyebrow">PROFILE STATUS</div><div className="guide-status-line"><span className={complete?'status-dot ready':'status-dot'}/><b>{complete?'Profile details saved':'Profile not complete'}</b></div><p>{complete?'Your profile details are saved to your account.':'Complete your name, location and introduction to move forward.'}</p><div className="guide-status-foot"><ShieldCheck size={17}/><span>Verification will happen before your profile is publicly listed.</span></div></section>
-          <section className="guide-tip"><Sparkles size={19}/><div><b>Make your profile useful</b><p>Be specific about the places you know, the languages you speak and the kind of experience you can offer. Never publish private contact or identity details in your bio.</p></div></section>
-          <section className="panel guide-next-card"><div className="eyebrow">COMING NEXT</div><h3>Your guide services</h3><p>Next we’ll create tour and experience listings, then let you set the dates and times you’re available.</p><span className="next-step-label">STEP 2 · SERVICES</span></section>
-        </aside>
-      </div>
-    </main>
-    <footer className="footer">© {new Date().getFullYear()} AVENZA <span>Guide workspace</span><span>Travel thoughtfully.</span></footer>
+            <label>About you<textarea required maxLength="1200" value={form.bio} onChange={e=>change('bio',e.target.value)} placeholder="Share your local knowledge and what guests can discover with you."/></label>
+            <label>Languages <span className="field-hint">Separate with commas</span><input value={form.languages} onChange={e=>change('languages',e.target.value)}/></label>
+            <div className="form-row"><label>Years of experience<input type="number" min="0" max="80" value={form.experience_years} onChange={e=>change('experience_years',e.target.value)}/></label><label>Specialties <span className="field-hint">Comma-separated</span><input value={form.specialties} onChange={e=>change('specialties',e.target.value)} placeholder="Culture, food, nature"/></label></div>
+            <button className="btn btn-gold" type="submit" disabled={saving}>{saving?'Saving…':<><CheckCircle2 size={16}/> Save profile</>}</button>
+          </form><aside className="guide-side"><section className="panel guide-status-card"><div className="eyebrow">PROFILE STATUS</div><div className="guide-status-line"><span className={complete?'status-dot ready':'status-dot'}/><b>{complete?'Profile details saved':'Profile not complete'}</b></div><p>{complete?'Your profile details are saved.':'Complete your name, location and introduction.'}</p><div className="guide-status-foot"><ShieldCheck size={17}/><span>Verification is required before public listing.</span></div></section><section className="guide-tip"><Sparkles size={19}/><div><b>Use authentic photos</b><p>Only upload photos you have permission to use. Avoid sharing private contact or identity details.</p></div></section></aside></div>
+        </section>
+        <section className="guide-section"><div className="guide-section-heading"><div><div className="eyebrow">STEP 2 · WHAT GUESTS CAN DO</div><h2>Your experiences</h2><p>Create walking tours, food experiences, cultural visits, nature outings and more.</p></div></div>
+          <div className="guide-experience-grid"><form className="panel guide-profile-form" onSubmit={createExperience}><h3>Create an experience</h3>
+            <label>Experience title<input required maxLength="120" value={experience.title} onChange={e=>setExperience({...experience,title:e.target.value})} placeholder="e.g. Local food and market walk"/></label>
+            <label>Description<textarea required maxLength="1500" value={experience.description} onChange={e=>setExperience({...experience,description:e.target.value})} placeholder="What will guests see and do?"/></label>
+            <label>Meeting area<input required value={experience.location} onChange={e=>setExperience({...experience,location:e.target.value})} placeholder="Town, landmark or meeting area"/></label>
+            <div className="form-row"><label>Category<select value={experience.category} onChange={e=>setExperience({...experience,category:e.target.value})}>{['Culture','Food','Nature','Walking tour','History','Adventure','Photography','Other'].map(x=><option key={x}>{x}</option>)}</select></label><label>Duration (hours)<input type="number" min="0.5" max="168" step="0.5" value={experience.duration_hours} onChange={e=>setExperience({...experience,duration_hours:e.target.value})}/></label></div>
+            <div className="form-row"><label>Price per guest<input type="number" min="0" step="1" value={experience.price} onChange={e=>setExperience({...experience,price:e.target.value})}/></label><label>Currency<select value={experience.currency} onChange={e=>setExperience({...experience,currency:e.target.value})}>{['KES','USD','EUR','GBP','TZS','UGX'].map(x=><option key={x}>{x}</option>)}</select></label></div>
+            <label>Maximum group size<input type="number" min="1" max="100" value={experience.group_size} onChange={e=>setExperience({...experience,group_size:e.target.value})}/></label>
+            <label>Experience photos <span className="field-hint">Multiple images, up to 5 MB each</span><input id="guide-experience-photos" type="file" accept="image/jpeg,image/png,image/webp" multiple/></label>
+            <button className="btn btn-gold" type="submit" disabled={saving||!profile?.id}>{saving?'Saving…':<><Plus size={16}/> Save experience draft</>}</button>
+          </form><div className="guide-experience-list">{experiences.length===0?<div className="panel empty-state"><div className="empty-icon"><Compass size={23}/></div><h3>No experiences yet</h3><p>Your saved experiences will appear here. Add photos to make each listing vivid.</p></div>:experiences.map(item=><article className="panel guide-experience-card" key={item.id}>{item.photo_urls?.length>0&&<div className="guide-experience-photos">{item.photo_urls.slice(0,3).map((url,i)=><img key={url} src={url} alt={item.title+' photo '+(i+1)}/>)}</div>}<div className="guide-experience-meta"><span>{item.category}</span><span>{item.duration_hours} hours</span><span>{item.group_size} guests max</span></div><h3>{item.title}</h3><p>{item.description}</p><b>{item.currency} {Number(item.price).toLocaleString()} <small>/ guest</small></b><div className="guide-experience-actions"><button className="btn btn-outline" onClick={()=>togglePublished(item)}>{item.is_published?'Unpublish':'Publish listing'}</button><button className="text-link" onClick={()=>removeExperience(item)}>Delete</button></div></article>)}</div></div>
+        </section>
+        <section className="guide-section"><div className="guide-section-heading"><div><div className="eyebrow">STEP 3 · WHEN YOU CAN HOST</div><h2>Weekly availability</h2><p>Choose the days you are generally available and set your local hours.</p></div></div>
+          <div className="panel guide-availability">{weekdays.map((day,index)=>{const item=availability.find(x=>x.weekday===index);return <div className="guide-day-row" key={day}><label className="guide-day-toggle"><input type="checkbox" checked={Boolean(item?.is_available)} onChange={()=>toggleDay(index)}/><b>{day}</b></label>{item?.is_available?<div className="guide-time-fields"><label>From<input type="time" value={item.start_time?.slice(0,5)||'09:00'} onChange={e=>changeHours(index,'start_time',e.target.value)}/></label><label>To<input type="time" value={item.end_time?.slice(0,5)||'17:00'} onChange={e=>changeHours(index,'end_time',e.target.value)}/></label></div>:<span className="muted">Unavailable</span>}</div>})}</div>
+        </section>
+      </>}
+    </main><footer className="footer">© {new Date().getFullYear()} AVENZA <span>Guide workspace</span><span>Travel thoughtfully.</span></footer>
   </div>;
 }
-
 function PageHead({ eyebrow, title, description, action }) {
   return <div className="page-head"><div><div className="eyebrow">{eyebrow}</div><h1>{title}</h1><p>{description}</p></div>{action}</div>;
 }
