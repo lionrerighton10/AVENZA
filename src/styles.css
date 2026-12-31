@@ -162,3 +162,32 @@ body{height:auto!important;min-height:100vh!important;overflow-y:auto!important;
 .app-shell>.main-area{display:block!important;height:auto!important;min-height:100vh!important;overflow:visible!important}
 .app-shell>.main-area>.content{display:block!important;height:auto!important;min-height:calc(100vh - 67px)!important;overflow:visible!important}
 @media(max-width:760px){.app-shell>.main-area>.content{min-height:calc(100vh - 58px)!important}}
+
+
+/* AVENZA AI travel assistant */
+.ai-assistant-layout{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:15px;align-items:start}
+.ai-chat-panel{min-height:620px;background:#fff;border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;overflow:hidden}
+.ai-chat-top{display:flex;align-items:center;gap:11px;padding:17px 20px;border-bottom:1px solid var(--line)}
+.ai-online-mark{width:38px;height:38px;border-radius:11px;background:#f4efe5;color:#987a48;display:grid;place-items:center}
+.ai-chat-top b,.ai-chat-top small{display:block}.ai-chat-top b{font-size:11px;letter-spacing:1px;color:var(--navy)}.ai-chat-top small{font-size:9px;color:#8b95a2;margin-top:3px}
+.ai-secure-pill{margin-left:auto;font-size:9px;color:#6c806f;background:#eef4ee;border-radius:20px;padding:7px 10px}.ai-secure-pill span{display:inline-block;width:6px;height:6px;border-radius:50%;background:#719b75;margin-right:6px}
+.ai-chat-messages{padding:23px 20px;display:flex;flex-direction:column;gap:21px;flex:1;min-height:380px}
+.ai-message{display:flex;align-items:flex-start;gap:10px;max-width:92%}.ai-message.from-user{align-self:flex-end;flex-direction:row-reverse}
+.ai-message-avatar{width:30px;height:30px;flex-shrink:0;border-radius:50%;background:#f1ebdf;color:#8b7043;display:grid;place-items:center;font-size:8px;font-weight:700}
+.from-user .ai-message-avatar{background:#eaf0f6;color:#4c6682}
+.ai-message-content{min-width:0}.ai-message-name{font-size:8px;letter-spacing:1.2px;color:#9a8762;font-weight:700;margin:2px 0 6px}
+.ai-message-content p{white-space:pre-wrap;margin:0;background:#f5f6f8;border-radius:3px 10px 10px 10px;padding:12px 14px;color:#526071;font-size:11px;line-height:1.75}
+.from-user .ai-message-content p{background:#eaf0f6;border-radius:10px 3px 10px 10px;color:#34465c}
+.ai-typing{color:#8b95a2!important;font-style:italic}
+.ai-compose{display:flex;gap:9px;padding:13px 15px;border-top:1px solid var(--line);background:#fff}
+.ai-compose input{flex:1;min-width:0;border:1px solid #e0e3e8;border-radius:7px;padding:12px;font-size:11px;outline:none}
+.ai-compose input:focus{border-color:#c9a96e;box-shadow:0 0 0 3px #c9a96e20}
+.ai-compose .btn{margin:0;white-space:nowrap}
+.ai-disclaimer{padding:0 16px 13px;font-size:9px;line-height:1.5;color:#929ba7}
+.ai-error{margin:0 15px 10px;padding:10px 12px;border-radius:7px;background:#fff1ef;color:#a44d42;font-size:10px;line-height:1.5}
+.ai-side-panel{display:grid;gap:13px}.ai-suggestions h3{font-family:'Playfair Display';font-size:19px;font-weight:500;margin:8px 0}.ai-suggestions>p{font-size:10px;color:#87919e;line-height:1.6}
+.ai-suggestions button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;border:1px solid #edf0f2;background:#fafbfc;color:#536174;border-radius:7px;padding:11px;margin-top:8px;font-size:10px;line-height:1.45}
+.ai-suggestions button:hover{border-color:#d5c29d;background:#fbf8f2}.ai-suggestions button:disabled{opacity:.55;cursor:wait}
+.ai-guidance-card{display:flex;gap:10px;padding:15px;background:#18283d;color:#fff;border-radius:10px}.ai-guidance-card>svg{color:var(--gold2);flex-shrink:0}.ai-guidance-card b{font-size:10px}.ai-guidance-card p{font-size:9px;line-height:1.6;color:#c1cad5;margin:6px 0 0}
+@media(max-width:900px){.ai-assistant-layout{grid-template-columns:1fr}.ai-side-panel{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.ai-chat-panel{min-height:560px}.ai-chat-messages{padding:17px 12px}.ai-message{max-width:100%}.ai-compose{padding:10px}.ai-compose .btn{padding:10px}.ai-side-panel{grid-template-columns:1fr}.ai-secure-pill{font-size:8px;padding:6px 7px}}
