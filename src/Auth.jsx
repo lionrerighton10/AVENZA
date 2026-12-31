@@ -1,3 +1,7 @@
+import React, { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { supabase } from './supabase';
+
 const COUNTRIES = [
   "Afghanistan", "Albania", "Algeria", "Andorra", "Angola",
   "Antigua and Barbuda", "Argentina", "Armenia", "Australia", "Austria",
@@ -39,9 +43,6 @@ const COUNTRIES = [
   "Vanuatu", "Vatican City", "Venezuela", "Vietnam", "Yemen",
   "Zambia", "Zimbabwe", "Palestine"
 ];
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { supabase } from './supabase';
 
 export default function AuthPage() {
   const navigate = useNavigate();
@@ -51,6 +52,8 @@ export default function AuthPage() {
   const [password, setPassword] = useState('');
  const [role, setRole] = useState('traveller');
   const [country, setCountry] = useState('Kenya');
+  const [countrySearch, setCountrySearch] = useState('');
+  const filteredCountries = useMemo(() => COUNTRIES.filter(item => item.toLowerCase().includes(countrySearch.toLowerCase())), [countrySearch]);
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -110,10 +113,10 @@ export default function AuthPage() {
         <p>Your journey starts here.</p>
 
         <div className="auth-switch">
-          <button type="button" onClick={() => setMode('signup')}>
+          <button type="button" className={mode === 'signup' ? 'active' : ''} onClick={() => { setMode('signup'); setMessage(''); }}>
             Create account
           </button>
-          <button type="button" onClick={() => setMode('login')}>
+          <button type="button" className={mode === 'login' ? 'active' : ''} onClick={() => { setMode('login'); setMessage(''); }}>
             Sign in
           </button>
         </div>
@@ -121,16 +124,19 @@ export default function AuthPage() {
         <form onSubmit={handleSubmit}>
           {mode === 'signup' && (
             <>
-              <label>Full name</label>
+              <label htmlFor="full-name">Full name</label>
 <input
+  id="full-name"
+  autoComplete="name"
   value={name}
   onChange={e => setName(e.target.value)}
   required
   placeholder="Your full name"
 />
 
-<label>I am joining as</label>
+<label htmlFor="account-role">I am joining as</label>
 <select
+  id="account-role"
   value={role}
   onChange={e => setRole(e.target.value)}
 >
@@ -138,17 +144,22 @@ export default function AuthPage() {
   <option value="guide">Local guide</option>
 </select>
 
-<label>Country</label>
+<label htmlFor="country-search">Find your country</label>
+<input
+  id="country-search"
+  type="search"
+  value={countrySearch}
+  onChange={e => setCountrySearch(e.target.value)}
+  placeholder="Type to filter countries"
+/>
+<label htmlFor="country">Country</label>
 <select
+  id="country"
   value={country}
   onChange={e => setCountry(e.target.value)}
   required
 >
-  {COUNTRIES.map(item => (
-  <option key={item} value={item}>
-    {item}
-  </option>
-))}
+  {filteredCountries.map(item => <option key={item} value={item}>{item}</option>)}
 </select>
             </>
           )}
@@ -156,6 +167,7 @@ export default function AuthPage() {
           <label>Email address</label>
           <input
             type="email"
+            autoComplete="email"
             value={email}
             onChange={e => setEmail(e.target.value)}
             required
@@ -165,6 +177,7 @@ export default function AuthPage() {
           <label>Password</label>
           <input
             type="password"
+            autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
             value={password}
             onChange={e => setPassword(e.target.value)}
             required
