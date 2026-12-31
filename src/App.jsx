@@ -13,6 +13,7 @@ const navigation = [
   { label: 'Overview', path: '/app', icon: LayoutDashboard },
   { label: 'Explore', path: '/app/explore', icon: Compass },
   { label: 'Trip planner', path: '/app/planner', icon: CalendarDays },
+  { label: 'Flights', path: '/app/flights', icon: Plane },
   { label: 'Scam Shield', path: '/app/scam-shield', icon: ShieldCheck },
   { label: 'AI travel assistant', path: '/app/assistant', icon: Bot },
   { label: 'Local guides', path: '/app/guides', icon: Users },
@@ -94,6 +95,7 @@ function App() {
         <Route path="/app" element={<Dashboard user={user}/>}/>
         <Route path="/app/explore" element={<Explore/>}/>
         <Route path="/app/planner" element={<Planner user={user}/>}/>
+        <Route path="/app/flights" element={<Flights/>}/>
         <Route path="/app/settings" element={<SettingsPage user={user} signOut={signOut}/>}/>
         <Route path="/app/scam-shield" element={<ComingSoon title="Scam Shield" description="A proper review service is being built. Until it is connected, don't treat this page as an automated scam detector." icon={ShieldCheck}/>}/>
         <Route path="/app/assistant" element={<TravelAssistant user={user}/>}/>
@@ -475,6 +477,53 @@ function CurrencyExchange() {
       </aside>
     </div>
     <p className="currency-attribution">Exchange-rate data provided by <a href="https://www.exchangerate-api.com" target="_blank" rel="noreferrer">ExchangeRate-API Open Access</a>. Rates are updated once per day. This tool does not exchange, send or store money.</p>
+  </>;
+}
+
+
+function Flights() {
+  const dateOffset = (days) => { const d = new Date(); d.setDate(d.getDate()+days); return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'); };
+  const [tripType,setTripType]=useState('round');
+  const [from,setFrom]=useState('NBO');
+  const [to,setTo]=useState('MBA');
+  const [depart,setDepart]=useState(dateOffset(14));
+  const [returnDate,setReturnDate]=useState(dateOffset(21));
+  const [travellers,setTravellers]=useState('1');
+  const [cabin,setCabin]=useState('economy');
+  const [error,setError]=useState('');
+  function searchFlights(event) {
+    event.preventDefault(); setError('');
+    const origin=from.trim().toUpperCase(), destination=to.trim().toUpperCase();
+    if(!/^[A-Z]{3}$/.test(origin)||!/^[A-Z]{3}$/.test(destination)){setError('Enter a valid three-letter airport code, such as NBO or MBA.');return;}
+    if(origin===destination){setError('Choose two different airports.');return;}
+    if(!depart||depart<dateOffset(0)){setError('Choose a departure date from today onwards.');return;}
+    if(tripType==='round'&&(!returnDate||returnDate<depart)){setError('Return date must be on or after the departure date.');return;}
+    const route=tripType==='round'? `Flights from ${origin} to ${destination} on ${depart} returning ${returnDate}` : `Flights from ${origin} to ${destination} on ${depart}`;
+    const query=route+` for ${travellers} traveller(s) in ${cabin} class`;
+    window.open('https://www.google.com/travel/flights?q='+encodeURIComponent(query),'_blank','noopener,noreferrer');
+  }
+  function swap(){setFrom(to);setTo(from);}
+  return <>
+    <PageHead eyebrow="PLAN YOUR JOURNEY" title="Find your flight" description="Compare available flight options, explore routes and check schedules with a trusted flight-search provider."/>
+    <section className="flight-hero"><div className="flight-hero-copy"><span className="eyebrow">YOUR NEXT JOURNEY STARTS HERE</span><h2>Take the scenic route.<br/><em>Or the quickest one.</em></h2><p>Search routes from Kenya and across the world.</p></div><div className="flight-hero-art"><Plane size={48}/><span>AVENZA FLIGHTS</span></div></section>
+    <form className="panel flight-search-panel" onSubmit={searchFlights}>
+      <div className="flight-search-top"><div className="flight-type-switch"><button type="button" className={tripType==='round'?'active':''} onClick={()=>setTripType('round')}>Return</button><button type="button" className={tripType==='oneway'?'active':''} onClick={()=>setTripType('oneway')}>One way</button></div><span className="flight-secure-note"><ShieldCheck size={15}/> Compare with Google Flights</span></div>
+      <div className="flight-route-fields">
+        <label>From <span>Airport code</span><input required maxLength="3" value={from} onChange={e=>setFrom(e.target.value.toUpperCase())} placeholder="NBO"/></label>
+        <button type="button" className="flight-swap" onClick={swap} aria-label="Swap airports"><ArrowLeftRight size={18}/></button>
+        <label>To <span>Airport code</span><input required maxLength="3" value={to} onChange={e=>setTo(e.target.value.toUpperCase())} placeholder="MBA"/></label>
+      </div>
+      <div className="flight-details-fields">
+        <label>Departure<input type="date" min={dateOffset(0)} required value={depart} onChange={e=>setDepart(e.target.value)}/></label>
+        {tripType==='round'&&<label>Return<input type="date" min={depart||dateOffset(0)} required value={returnDate} onChange={e=>setReturnDate(e.target.value)}/></label>}
+        <label>Travellers<select value={travellers} onChange={e=>setTravellers(e.target.value)}>{['1','2','3','4','5','6','7','8','9'].map(n=><option key={n} value={n}>{n} {n==='1'?'traveller':'travellers'}</option>)}</select></label>
+        <label>Cabin class<select value={cabin} onChange={e=>setCabin(e.target.value)}><option value="economy">Economy</option><option value="premium economy">Premium economy</option><option value="business">Business</option><option value="first">First</option></select></label>
+      </div>
+      {error&&<p className="form-error flight-error" role="alert">{error}</p>}
+      <button className="btn btn-gold flight-submit" type="submit"><Plane size={17}/> Search flights <ArrowRight size={16}/></button>
+    </form>
+    <div className="flight-help-grid"><article className="panel flight-help-card"><span className="flight-help-icon"><Globe2 size={20}/></span><div><b>Search worldwide</b><p>Use three-letter airport codes, such as NBO, MBA, JRO, LHR or DXB.</p></div></article><article className="panel flight-help-card"><span className="flight-help-icon"><CalendarDays size={20}/></span><div><b>Flexible dates</b><p>Compare dates with the flight-search provider to explore different fares.</p></div></article><article className="panel flight-help-card"><span className="flight-help-icon"><ShieldCheck size={20}/></span><div><b>Review before booking</b><p>Check baggage, transit requirements, fare rules and the airline's official terms.</p></div></article></div>
+    <p className="flight-provider-note">Flight results open on Google Flights. AVENZA does not currently issue tickets, hold reservations or guarantee live fares. Always confirm details and final prices with the airline or booking provider.</p>
   </>;
 }
 
