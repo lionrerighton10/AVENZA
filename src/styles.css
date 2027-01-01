@@ -408,3 +408,51 @@ button.destination-card{width:100%;border:0;text-align:left;cursor:pointer;font:
 .trip-scam-item-title span{flex:0 0 auto;padding:4px 8px;border-radius:999px;background:rgba(202,145,48,.12);color:#9a6b20;font-size:10px;font-weight:700}
 .trip-scam-note{margin:12px 0 0;padding-top:12px;border-top:1px solid var(--line,#e7eaf0);color:var(--muted,#687386);font-size:11px;line-height:1.6}
 @media(max-width:620px){.trip-scam-briefing{padding:14px}.trip-scam-item-title{align-items:flex-start;flex-direction:column;gap:5px}.saved-trip-with-safety{gap:8px}}
+
+
+/* AVENZA Scam Shield */
+.scam-page{max-width:1180px;margin:0 auto}
+.scam-shield-mark{display:flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid var(--line,#e6eaf0);border-radius:14px;color:var(--accent,#426d9f);font-size:12px;font-weight:700}
+.scam-hero{display:grid;grid-template-columns:minmax(0,1fr) 260px;align-items:center;gap:24px;min-height:220px;margin:22px 0 26px;padding:30px 34px;overflow:hidden;border-radius:24px;background:linear-gradient(115deg,#10233c,#183a5b 62%,#315d7b);color:#fff}
+.scam-hero-copy{max-width:650px;position:relative;z-index:1}
+.scam-hero-copy .eyebrow{color:#a9c6e2}
+.scam-hero-copy h2{margin:9px 0;font-size:clamp(26px,4vw,38px);letter-spacing:-.045em}
+.scam-hero-copy p{max-width:620px;margin:0;color:#d3e0ec;font-size:14px;line-height:1.7}
+.scam-hero-art{height:160px;position:relative;display:grid;place-items:center}
+.scam-orbit{position:absolute;border:1px solid rgba(255,255,255,.2);border-radius:50%;transform:rotate(-25deg)}
+.orbit-one{width:220px;height:100px}.orbit-two{width:170px;height:145px;transform:rotate(35deg)}
+.scam-shield-large{display:grid;place-items:center;width:100px;height:100px;border:1px solid rgba(255,255,255,.3);border-radius:30px;background:rgba(255,255,255,.12);color:#e5f2ff;box-shadow:0 20px 50px rgba(0,0,0,.18);backdrop-filter:blur(12px)}
+.scam-tools-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.scam-tool-card,.scam-result-panel,.scam-pattern-card{min-width:0;padding:22px;border:1px solid var(--line,#e6eaf0);border-radius:20px;background:var(--surface,#fff)}
+.scam-tool-heading{display:flex;align-items:flex-start;gap:12px;margin-bottom:20px}
+.scam-tool-icon{display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;border-radius:13px;background:rgba(61,112,160,.11);color:var(--accent,#426d9f)}
+.scam-tool-heading h3{margin:1px 0 4px;font-size:16px}
+.scam-tool-heading p,.scam-section-heading p{margin:0;color:var(--muted,#748093);font-size:12px;line-height:1.55}
+.scam-tool-card label{display:block;margin-bottom:8px;font-size:12px;font-weight:700}
+.scam-tool-card textarea,.scam-tool-card input,.scam-destination-input input{width:100%;box-sizing:border-box;border:1px solid var(--line,#dfe5ec);border-radius:12px;background:var(--surface,#fff);color:var(--text,#172334);padding:12px 13px;font:inherit;font-size:13px;outline:none}
+.scam-tool-card textarea{resize:vertical;min-height:120px}
+.scam-tool-card textarea:focus,.scam-tool-card input:focus,.scam-destination-input input:focus{border-color:var(--accent,#426d9f);box-shadow:0 0 0 3px rgba(66,109,159,.1)}
+.scam-check-button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:13px}
+.scam-field-note{margin:10px 0 0;color:var(--muted,#748093);font-size:11px;line-height:1.5}
+.scam-result-panel{margin-top:18px;background:var(--soft,#f7f9fb)}
+.scam-result-heading{display:flex;align-items:flex-start;gap:12px;color:var(--accent,#426d9f)}
+.scam-result-heading b{color:var(--text,#172334);font-size:14px}
+.scam-result-heading p{margin:4px 0 0;color:var(--muted,#748093);font-size:13px;line-height:1.6}
+.scam-result-panel ul{display:grid;gap:8px;margin:16px 0;padding-left:20px;color:var(--text,#263548);font-size:13px}
+.scam-result-panel>p{font-size:13px;line-height:1.6}
+.scam-result-foot{padding-top:12px;border-top:1px solid var(--line,#e6eaf0);color:var(--muted,#748093)}
+.scam-destination-section{margin-top:32px}
+.scam-section-heading h2,.scam-destination-search h2{margin:5px 0 6px;font-size:23px;letter-spacing:-.035em}
+.scam-pattern-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-top:16px}
+.scam-pattern-card{padding:18px}
+.scam-pattern-index{color:var(--accent,#426d9f);font-size:11px;font-weight:800;letter-spacing:.08em}
+.scam-pattern-card h3{margin:12px 0 7px;font-size:14px}
+.scam-pattern-card p{margin:0;color:var(--muted,#748093);font-size:12px;line-height:1.65}
+.scam-destination-search{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,.8fr);align-items:center;gap:24px;margin-top:22px;padding:24px;border:1px solid var(--line,#e6eaf0);border-radius:20px;background:var(--soft,#f7f9fb)}
+.scam-destination-search p{max-width:600px;margin:0;color:var(--muted,#748093);font-size:12px;line-height:1.6}
+.scam-destination-input{display:grid;gap:10px}
+.scam-destination-input .primary-button{display:flex;align-items:center;justify-content:center;gap:8px}
+.scam-disclaimer{display:flex;align-items:flex-start;gap:9px;margin:18px 0;color:var(--muted,#748093);font-size:11px;line-height:1.6}
+.scam-disclaimer svg{flex:0 0 auto;margin-top:1px}
+@media(max-width:760px){.scam-hero{grid-template-columns:1fr;padding:24px}.scam-hero-art{display:none}.scam-tools-grid{grid-template-columns:1fr}.scam-pattern-grid{grid-template-columns:1fr 1fr}.scam-destination-search{grid-template-columns:1fr}}
+@media(max-width:480px){.scam-pattern-grid{grid-template-columns:1fr}.scam-tool-card{padding:17px}.scam-hero{min-height:0}.scam-shield-mark{padding:8px 10px}}
