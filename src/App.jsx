@@ -617,6 +617,11 @@ function Flights() {
   const [travellers,setTravellers]=useState('1');
   const [cabin,setCabin]=useState('economy');
   const [error,setError]=useState('');
+  const [searchRequest,setSearchRequest]=useState(null);
+  function formatDay(value) {
+    if(!value)return '';
+    return new Date(value+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  }
   function searchFlights(event) {
     event.preventDefault(); setError('');
     const origin=from.trim().toUpperCase(), destination=to.trim().toUpperCase();
@@ -624,32 +629,34 @@ function Flights() {
     if(origin===destination){setError('Choose two different airports.');return;}
     if(!depart||depart<dateOffset(0)){setError('Choose a departure date from today onwards.');return;}
     if(tripType==='round'&&(!returnDate||returnDate<depart)){setError('Return date must be on or after the departure date.');return;}
-    const route=tripType==='round'? `Flights from ${origin} to ${destination} on ${depart} returning ${returnDate}` : `Flights from ${origin} to ${destination} on ${depart}`;
-    const query=route+` for ${travellers} traveller(s) in ${cabin} class`;
-    window.open('https://www.google.com/travel/flights?q='+encodeURIComponent(query),'_blank','noopener,noreferrer');
+    setSearchRequest({origin,destination,depart,returnDate:tripType==='round'?returnDate:null,travellers,cabin,tripType});
   }
   function swap(){setFrom(to);setTo(from);}
   return <>
-    <PageHead eyebrow="Plan your journey" title="Find your flight" description="Compare available flight options, explore routes and check schedules with a trusted flight-search provider."/>
-    <section className="flight-hero"><div className="flight-hero-copy"><span className="eyebrow">Your next journey starts here</span><h2>Take the scenic route.<br/><em>Or the quickest one.</em></h2><p>Search routes from Kenya and across the world.</p></div><div className="flight-hero-art"><Plane size={48}/><span>AVENZA flights</span></div></section>
+    <PageHead eyebrow="Plan your journey" title="Find your flight" description="Build your route and travel preferences. AVENZA will display verified airline schedules and booking options when a live flight provider is connected."/>
+    <section className="flight-hero"><div className="flight-hero-copy"><span className="eyebrow">Your next journey starts here</span><h2>Take the scenic route.<br/><em>Or the quickest one.</em></h2><p>Plan a route from Kenya or anywhere in the world.</p></div><div className="flight-hero-art"><Plane size={48}/><span>AVENZA flights</span></div></section>
     <form className="panel flight-search-panel" onSubmit={searchFlights}>
-      <div className="flight-search-top"><div className="flight-type-switch"><button type="button" className={tripType==='round'?'active':''} onClick={()=>setTripType('round')}>Return</button><button type="button" className={tripType==='oneway'?'active':''} onClick={()=>setTripType('oneway')}>One way</button></div><span className="flight-secure-note"><ShieldCheck size={15}/> Compare with Google Flights</span></div>
+      <div className="flight-search-top"><div className="flight-type-switch"><button type="button" className={tripType==='round'?'active':''} onClick={()=>{setTripType('round');setSearchRequest(null);}}>Return</button><button type="button" className={tripType==='oneway'?'active':''} onClick={()=>{setTripType('oneway');setSearchRequest(null);}}>One way</button></div><span className="flight-secure-note"><ShieldCheck size={15}/> Search criteria stay in AVENZA</span></div>
       <div className="flight-route-fields">
-        <label>From <span>Airport code</span><input required maxLength="3" value={from} onChange={e=>setFrom(e.target.value.toUpperCase())} placeholder="NBO"/></label>
+        <label>From <span>Airport code (IATA)</span><input required maxLength="3" value={from} onChange={e=>{setFrom(e.target.value.toUpperCase());setSearchRequest(null);}} placeholder="NBO"/></label>
         <button type="button" className="flight-swap" onClick={swap} aria-label="Swap airports"><ArrowLeftRight size={18}/></button>
-        <label>To <span>Airport code</span><input required maxLength="3" value={to} onChange={e=>setTo(e.target.value.toUpperCase())} placeholder="MBA"/></label>
+        <label>To <span>Airport code (IATA)</span><input required maxLength="3" value={to} onChange={e=>{setTo(e.target.value.toUpperCase());setSearchRequest(null);}} placeholder="MBA"/></label>
       </div>
       <div className="flight-details-fields">
-        <label>Departure<input type="date" min={dateOffset(0)} required value={depart} onChange={e=>setDepart(e.target.value)}/></label>
-        {tripType==='round'&&<label>Return<input type="date" min={depart||dateOffset(0)} required value={returnDate} onChange={e=>setReturnDate(e.target.value)}/></label>}
-        <label>Travellers<select value={travellers} onChange={e=>setTravellers(e.target.value)}>{['1','2','3','4','5','6','7','8','9'].map(n=><option key={n} value={n}>{n} {n==='1'?'traveller':'travellers'}</option>)}</select></label>
-        <label>Cabin class<select value={cabin} onChange={e=>setCabin(e.target.value)}><option value="economy">Economy</option><option value="premium economy">Premium economy</option><option value="business">Business</option><option value="first">First</option></select></label>
+        <label>Departure<input type="date" min={dateOffset(0)} required value={depart} onChange={e=>{setDepart(e.target.value);setSearchRequest(null);}}/></label>
+        {tripType==='round'&&<label>Return<input type="date" min={depart||dateOffset(0)} required value={returnDate} onChange={e=>{setReturnDate(e.target.value);setSearchRequest(null);}}/></label>}
+        <label>Travellers<select value={travellers} onChange={e=>{setTravellers(e.target.value);setSearchRequest(null);}}>{['1','2','3','4','5','6','7','8','9'].map(n=><option key={n} value={n}>{n} {n==='1'?'traveller':'travellers'}</option>)}</select></label>
+        <label>Cabin class<select value={cabin} onChange={e=>{setCabin(e.target.value);setSearchRequest(null);}}><option value="economy">Economy</option><option value="premium economy">Premium economy</option><option value="business">Business</option><option value="first">First</option></select></label>
       </div>
       {error&&<p className="form-error flight-error" role="alert">{error}</p>}
       <button className="btn btn-gold flight-submit" type="submit"><Plane size={17}/> Search flights <ArrowRight size={16}/></button>
     </form>
-    <div className="flight-help-grid"><article className="panel flight-help-card"><span className="flight-help-icon"><Globe2 size={20}/></span><div><b>Search worldwide</b><p>Use three-letter airport codes, such as NBO, MBA, JRO, LHR or DXB.</p></div></article><article className="panel flight-help-card"><span className="flight-help-icon"><CalendarDays size={20}/></span><div><b>Flexible dates</b><p>Compare dates with the flight-search provider to explore different fares.</p></div></article><article className="panel flight-help-card"><span className="flight-help-icon"><ShieldCheck size={20}/></span><div><b>Review before booking</b><p>Check baggage, transit requirements, fare rules and the airline's official terms.</p></div></article></div>
-    <p className="flight-provider-note">Flight results open on Google Flights. AVENZA does not currently issue tickets, hold reservations or guarantee live fares. Always confirm details and final prices with the airline or booking provider.</p>
+    {searchRequest&&<section className="panel flight-results-panel" aria-live="polite">
+      <div className="flight-results-heading"><div><span className="eyebrow">Your search</span><h2>{searchRequest.origin} <ArrowRight size={18}/> {searchRequest.destination}</h2><p>{formatDay(searchRequest.depart)}{searchRequest.returnDate?' · Return '+formatDay(searchRequest.returnDate):' · One way'} · {searchRequest.travellers} traveller(s) · {searchRequest.cabin}</p></div><span className="flight-provider-status"><span/> Provider needed</span></div>
+      <div className="flight-no-results"><span className="flight-no-results-icon"><Plane size={23}/></span><div><h3>Live flight availability isn’t connected yet</h3><p>Your search details are ready, but AVENZA cannot verify airline names, flight numbers, departure times, fares or ticket links until a flight-data provider is connected.</p><p className="flight-no-results-note">No sample flights or estimated prices are shown, so you won’t mistake placeholders for bookable tickets.</p></div></div>
+    </section>}
+    <div className="flight-help-grid"><article className="panel flight-help-card"><span className="flight-help-icon"><Globe2 size={20}/></span><div><b>Search worldwide</b><p>Use three-letter airport codes, such as NBO, MBA, JRO, LHR or DXB.</p></div></article><article className="panel flight-help-card"><span className="flight-help-icon"><CalendarDays size={20}/></span><div><b>Clear travel dates</b><p>Your selected departure and return days are included in the search summary.</p></div></article><article className="panel flight-help-card"><span className="flight-help-icon"><ShieldCheck size={20}/></span><div><b>Verified booking details</b><p>Airline, schedule, fare and ticket links must come from a connected provider.</p></div></article></div>
+    <p className="flight-provider-note">AVENZA does not currently issue tickets, hold reservations or display live fares. Search requests stay on this page until a flight provider is integrated.</p>
   </>;
 }
 
