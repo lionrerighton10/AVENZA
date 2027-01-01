@@ -105,11 +105,9 @@ function App() {
       <nav className="bottom-navigation" aria-label="Main navigation">
         <NavLink to="/app" end><LayoutDashboard size={20}/><span>Home</span></NavLink>
         <NavLink to="/app/explore"><Compass size={20}/><span>Explore</span></NavLink>
-        <NavLink to="/app/assistant"><Bot size={20}/><span>AI</span></NavLink>
+        <NavLink to="/app/assistant"><Bot size={20}/><span>AI assistant</span></NavLink>
         <NavLink to="/app/planner"><CalendarDays size={20}/><span>Trips</span></NavLink>
-        <NavLink to="/app/flights"><Plane size={20}/><span>Flights</span></NavLink>
         <NavLink to="/app/wallet"><Wallet size={20}/><span>Wallet</span></NavLink>
-        <NavLink to="/app/settings"><Settings size={20}/><span>Settings</span></NavLink>
       </nav>
     </main>
   </div>;
