@@ -381,6 +381,36 @@ function GlobalPlaceCard({ place }) {
   return <article className="global-place-card"><div className="global-place-icon"><MapPin size={20}/></div><div className="global-place-copy"><b>{name}</b><span>{area||p.country||'Worldwide'}</span><small>{type.replaceAll('_',' ')}</small></div><a href={mapUrl} target="_blank" rel="noreferrer" aria-label={'View '+name+' on map'}><ArrowUpRight size={18}/></a></article>;
 }
 
+function DestinationSheet({ place, onClose }) {
+  const navigate = useNavigate();
+  useEffect(() => {
+    const onKey = event => { if (event.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  return <div className="booking-modal-backdrop sheet-backdrop" role="presentation" onClick={onClose}>
+    <section className="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" onClick={event => event.stopPropagation()}>
+      <div className={`sheet-photo destination-card ${place.style}`}>
+        <img src={'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(place.photo.file) + '?width=900'} alt="" onError={event => event.currentTarget.remove()}/>
+        <span className="destination-country">{place.country}</span>
+        <div><h2 id="sheet-title">{place.name}</h2><p>{place.description}</p></div>
+      </div>
+      <button type="button" className="sheet-close" onClick={onClose} aria-label="Close" autoFocus><X size={18}/></button>
+      <div className="sheet-body">
+        <h3>Highlights</h3>
+        <ul>{place.highlights.map(item => <li key={item}><MapPin size={16}/>{item}</li>)}</ul>
+        <button type="button" className="btn btn-gold" onClick={() => navigate('/app/planner', { state: { destination: `${place.name}, ${place.country}` } })}><CalendarDays size={17}/> Plan this trip</button>
+        <button type="button" className="btn btn-outline" onClick={() => navigate('/app/flights', { state: { to: place.airport } })}><Plane size={17}/> Find flights to {place.airport}</button>
+        <PhotoCredits places={[place]}/>
+      </div>
+    </section>
+  </div>;
+}
+
+function PhotoCredits({ places }) {
+  return <p className="photo-credits">Photos (cropped) from Wikimedia Commons: {places.map((place, index) => <React.Fragment key={place.name}>{index > 0 && '; '}<a href={'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(place.photo.file.replaceAll(' ', '_'))} target="_blank" rel="noreferrer">{place.name}</a> by {place.photo.author}, <a href={place.photo.url} target="_blank" rel="noreferrer">{place.photo.licence}</a></React.Fragment>)}.</p>;
+}
+
 function Explore() {
   const location = useLocation();
   const [search, setSearch] = useState('');
