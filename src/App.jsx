@@ -99,7 +99,7 @@ function App() {
         <Route path="/app/planner" element={<Planner user={user}/>}/>
         <Route path="/app/flights" element={<Flights/>}/>
         <Route path="/app/settings" element={<SettingsPage user={user} signOut={signOut}/>}/>
-        <Route path="/app/scam-shield" element={<ComingSoon title="Scam Shield" description="A proper review service is being built. Until it is connected, don't treat this page as an automated scam detector." icon={ShieldCheck}/>}/>
+        <Route path="/app/scam-shield" element={<ScamShield/>}/>
         <Route path="/app/assistant" element={<TravelAssistant user={user}/>}/>
         <Route path="/app/guides" element={<GuideMarketplace user={user}/>}/>
         <Route path="/app/currency" element={<CurrencyExchange/>}/>
@@ -122,6 +122,54 @@ function App() {
 
 
 
+
+function ScamShield() {
+  const [message,setMessage]=useState('');
+  const [website,setWebsite]=useState('');
+  const [destination,setDestination]=useState('');
+  const [result,setResult]=useState(null);
+  const checks=[
+    {label:'Urgent pressure or threats',pattern:/urgent|immediately|act now|last chance|account.*blocked|limited time/i},
+    {label:'Requests for private codes or credentials',pattern:/password|pin|one.time password|otp|verification code|login details|bank details/i},
+    {label:'Unusual payment requests',pattern:/gift card|crypto|wire transfer|send money|pay outside|deposit.*personal|mpesa.*number/i},
+    {label:'Unexpected prize or reward',pattern:/you have won|winner|claim your prize|free gift|selected/i},
+    {label:'Unverified booking or guide claims',pattern:/pay now|booking fee|private guide|exclusive deal|special offer|no receipt/i}
+  ];
+  function analyseMessage() {
+    const value=message.trim(); if(!value)return;
+    const matches=checks.filter(x=>x.pattern.test(value)).map(x=>x.label);
+    setResult({type:'message',matches,summary:matches.length?'This message contains warning signs worth checking.':'No common warning phrases were detected. That does not prove the message is safe.'});
+  }
+  function analyseWebsite() {
+    const raw=website.trim(); if(!raw)return;
+    let parsed;
+    try{parsed=new URL(/^https?:\/\//i.test(raw)?raw:'https://'+raw);}catch{setResult({type:'website',matches:['The address could not be read as a valid website URL.'],summary:'Check the spelling and enter the website address again.'});return;}
+    const host=parsed.hostname.toLowerCase(),matches=[];
+    if(parsed.protocol!=='https:')matches.push('The address does not use HTTPS encryption.');
+    if(/\b(pay|secure|verify|booking|support|official|login)[-.]/i.test(host))matches.push('The domain uses wording sometimes copied by impersonation sites. This alone does not prove fraud.');
+    if(host.split('.').length>4)matches.push('The address has an unusually complex subdomain structure.');
+    if(/xn--/.test(host))matches.push('The domain uses internationalised encoding; check carefully for lookalike characters.');
+    setResult({type:'website',matches,summary:matches.length?'Some URL signals deserve a closer look.':'No basic URL warning signs were detected. This is not a reputation or malware scan.'});
+  }
+  const hints=[
+    {title:'Accommodation and rental listings',detail:'Check that the property exists, compare photos across trusted listings, and keep payment and communication within the booking platform.'},
+    {title:'Unofficial guides and tour sellers',detail:'Verify the operator through an independently found official contact. Confirm inclusions, meeting point and total cost before agreeing.'},
+    {title:'Transport and activity pricing',detail:'Agree the fare or full activity price in advance and confirm any extra charges before starting.'},
+    {title:'Impersonation and payment messages',detail:'Do not share PINs, passwords or one-time codes. Verify payment status inside your own official account or app, not from a screenshot.'}
+  ];
+  return <div className="page scam-page">
+    <div className="page-heading"><div><span className="eyebrow">Travel protection</span><h1>Scam Shield</h1><p>Spot warning signs before they spoil your trip.</p></div><div className="scam-shield-mark"><ShieldCheck size={23}/><span>Stay alert</span></div></div>
+    <section className="scam-hero"><div className="scam-hero-copy"><span className="eyebrow">A safer way to travel</span><h2>Pause. Check. Then decide.</h2><p>Review suspicious messages and website addresses, and learn common travel scam patterns. Scam Shield highlights warning signs — it cannot confirm that something is genuine or fraudulent.</p></div><div className="scam-hero-art"><div className="scam-orbit orbit-one"/><div className="scam-orbit orbit-two"/><div className="scam-shield-large"><ShieldCheck size={54}/></div></div></section>
+    <div className="scam-tools-grid">
+      <section className="scam-tool-card"><div className="scam-tool-heading"><span className="scam-tool-icon"><Send size={18}/></span><div><h3>Message checker</h3><p>Review a suspicious SMS, email or chat message.</p></div></div><label htmlFor="scam-message">Paste the message</label><textarea id="scam-message" value={message} onChange={e=>{setMessage(e.target.value);setResult(null);}} placeholder="Paste the message here. Remove names, phone numbers and private details first." rows={5}/><button className="primary-button scam-check-button" type="button" disabled={!message.trim()} onClick={analyseMessage}>Check warning signs <ArrowRight size={16}/></button></section>
+      <section className="scam-tool-card"><div className="scam-tool-heading"><span className="scam-tool-icon"><Globe2 size={18}/></span><div><h3>Website checker</h3><p>Look for basic warning signs in a website address.</p></div></div><label htmlFor="scam-website">Website address</label><input id="scam-website" value={website} onChange={e=>{setWebsite(e.target.value);setResult(null);}} placeholder="example.com"/><button className="primary-button scam-check-button" type="button" disabled={!website.trim()} onClick={analyseWebsite}>Review website address <ArrowRight size={16}/></button><p className="scam-field-note">This checks the URL format only — it does not visit or certify the website.</p></section>
+    </div>
+    {result&&<section className="scam-result-panel"><div className="scam-result-heading"><ShieldCheck size={20}/><div><b>{result.type==='message'?'Message review':result.type==='website'?'Website address review':'Destination checklist'}</b><p>{result.summary}</p></div></div>{result.matches.length?<ul>{result.matches.map(item=><li key={item}>{item}</li>)}</ul>:<p>No common warning signs were found in this basic check.</p>}<p className="scam-result-foot">Never send money or share private codes because someone is pressuring you. Verify independently using contact details you find yourself.</p></section>}
+    <section className="scam-destination-section"><div className="scam-section-heading"><div><span className="eyebrow">Destination awareness</span><h2>Common travel scam patterns</h2><p>Use these checks wherever your trip takes you.</p></div></div><div className="scam-pattern-grid">{hints.map((hint,index)=><article className="scam-pattern-card" key={hint.title}><span className="scam-pattern-index">0{index+1}</span><h3>{hint.title}</h3><p>{hint.detail}</p></article>)}</div></section>
+    <section className="scam-destination-search"><div><span className="eyebrow">Plan ahead</span><h2>Know what to watch for at your destination</h2><p>Enter a city or country to prepare a safety checklist. This initial version provides general travel checks, not live incident reports.</p></div><div className="scam-destination-input"><input aria-label="Destination" value={destination} onChange={e=>setDestination(e.target.value)} placeholder="e.g. Nairobi, Kenya"/><button className="primary-button" type="button" disabled={!destination.trim()} onClick={()=>setResult({type:'destination',matches:hints.map(x=>x.title),summary:'Safety checklist for '+destination.trim()+': verify accommodation and tour operators, agree transport prices, and independently confirm payment requests.'})}>Prepare checklist <ArrowRight size={16}/></button></div></section>
+    <p className="scam-disclaimer"><CircleHelp size={15}/> Scam Shield is an early warning tool, not a guarantee or a substitute for official travel advice. These are basic local checks; AI-powered analysis and verified live destination reports will be connected in the next phase.</p>
+  </div>;
+}
 
 function GuideWorkspace({ user, signOut }) {
   const [profile,setProfile]=useState(null),[experiences,setExperiences]=useState([]),[availability,setAvailability]=useState([]);
