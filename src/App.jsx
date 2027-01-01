@@ -426,9 +426,42 @@ function Planner({ user }) {
   return <><PageHead eyebrow="Your personal itinerary" title="Trip planner" description="Save real trip details to your AVENZA account. You can update or remove them any time."/><div className="planner-layout"><form className="panel planner-form" onSubmit={saveTrip}><h2>Create a trip</h2><label>Destination<input required maxLength={120} value={destination} onChange={event => setDestination(event.target.value)} placeholder="e.g. Mombasa, Kenya"/></label><div className="form-row"><label>Departure date<input type="date" value={startDate} onChange={event => setStartDate(event.target.value)}/></label><label>Return date<input type="date" value={endDate} min={startDate || undefined} onChange={event => setEndDate(event.target.value)}/></label></div><div className="form-row"><label>Budget estimate<input type="number" min="0" step="0.01" value={budget} onChange={event => setBudget(event.target.value)} placeholder="Optional"/></label><label>Currency<select value={currency} onChange={event => setCurrency(event.target.value)}>{['USD','KES','EUR','GBP','TZS','UGX','RWF','ZAR','JPY'].map(code => <option key={code}>{code}</option>)}</select></label></div><label>Notes<textarea value={notes} onChange={event => setNotes(event.target.value)} maxLength={2000} placeholder="What would you like to do? Any details to remember?"/></label>{error && <p className="form-error" role="alert">{error}</p>}{message && <p className="form-success" role="status">{message}</p>}<button className="btn btn-gold" type="submit" disabled={saving}>{saving ? 'Saving trip…' : <><Plus size={16}/> Save trip</>}</button></form><section className="panel saved-trips"><div className="panel-head"><div><div className="eyebrow">Your account</div><h2>Saved trips</h2></div><CalendarDays size={20}/></div>{loading ? <p className="muted">Loading saved trips…</p> : error && !trips.length ? <p className="form-error">Database setup may be required: {error}</p> : trips.length ? trips.map(trip => <article className="saved-trip" key={trip.id}><div><b>{trip.destination}</b><small>{trip.start_date || 'Dates flexible'}{trip.end_date ? ` – ${trip.end_date}` : ''}</small>{trip.budget !== null && <small>Budget: {trip.currency} {Number(trip.budget).toLocaleString()}</small>}{trip.notes && <p>{trip.notes}</p>}</div><button className="icon-button delete-trip" type="button" aria-label={`Delete trip to ${trip.destination}`} onClick={() => deleteTrip(trip.id)}><Trash2 size={16}/></button></article>) : <div className="empty-state compact"><CalendarDays size={22}/><b>No trips saved yet</b><p>Your saved trips will appear here.</p></div>}</section></div></>;
 }
 
+function applyTheme(theme) {
+  if (theme === 'auto') delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = theme;
+}
+
 function SettingsPage({ user, signOut }) {
   const name = user.user_metadata?.display_name || user.email?.split('@')[0] || 'Traveller';
-  return <><PageHead eyebrow="Account & security" title="Settings" description="Your AVENZA account information and sign-in controls."/><section className="panel settings-panel"><div className="settings-profile"><div className="avatar large">{name.trim().split(/\s+/).slice(0,2).map(part=>part[0]).join('').toUpperCase()}</div><div><h2>{name}</h2><p>{user.email}</p></div></div><div className="settings-details"><div><span>Account type</span><b>{user.user_metadata?.role === 'guide' ? 'Local guide' : 'Traveller'}</b></div><div><span>Country</span><b>{user.user_metadata?.country || 'Not provided'}</b></div><div><span>Email confirmation</span><b>{user.email_confirmed_at ? 'Confirmed' : 'Pending'}</b></div><div><span>Member since</span><b>{user.created_at ? new Date(user.created_at).toLocaleDateString() : '—'}</b></div></div><div className="security-note"><LockKeyhole size={18}/><p>Your account is protected by Supabase authentication. AVENZA staff will never ask you to share your password or verification code.</p></div><button className="btn btn-outline signout-button" onClick={signOut}><LogOut size={16}/> Sign out</button></section></>;
+  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme || 'auto');
+  function chooseTheme(next) {
+    setTheme(next);
+    applyTheme(next);
+    try { localStorage.setItem('avenza-theme', next); } catch { /* storage unavailable: choice lasts for this visit */ }
+  }
+  const row = (Icon, colour, label, value) => <div className="settings-row"><span className={'settings-icon ' + colour}><Icon size={17}/></span><span>{label}</span><b>{value}</b></div>;
+  const link = (to, Icon, colour, label) => <Link className="settings-row" to={to}><span className={'settings-icon ' + colour}><Icon size={17}/></span><span>{label}</span><ArrowRight size={16}/></Link>;
+  return <div className="settings">
+    <h1>Settings</h1>
+    <div className="settings-profile"><div className="avatar large">{name.trim().split(/\s+/).slice(0,2).map(part=>part[0]).join('').toUpperCase()}</div><h2>{name}</h2><p>{user.email}</p></div>
+    <h3 className="settings-label">Appearance</h3>
+    <div className="settings-group"><div className="appearance" role="group" aria-label="Appearance">{[['auto','Automatic'],['light','Light'],['dark','Dark']].map(([id,label]) => <button type="button" key={id} className={theme===id?'active':''} aria-pressed={theme===id} onClick={() => chooseTheme(id)}>{label}</button>)}</div></div>
+    <h3 className="settings-label">Account</h3>
+    <div className="settings-group">
+      {row(Users, 'blue', 'Account type', user.user_metadata?.role === 'guide' ? 'Local guide' : 'Traveller')}
+      {row(Globe2, 'green', 'Country', user.user_metadata?.country || 'Not provided')}
+      {row(CheckCircle2, 'orange', 'Email', user.email_confirmed_at ? 'Confirmed' : 'Pending')}
+      {row(Clock3, '', 'Member since', user.created_at ? new Date(user.created_at).toLocaleDateString(undefined,{month:'short',year:'numeric'}) : '—')}
+    </div>
+    <h3 className="settings-label">More</h3>
+    <div className="settings-group">
+      {link('/app/guides', Users, 'purple', 'Local guides')}
+      {link('/app/currency', Banknote, 'green', 'Currency')}
+      {link('/app/emergency', Siren, 'red', 'Emergency centre')}
+    </div>
+    <p className="settings-note">AVENZA staff will never ask for your password or verification code.</p>
+    <div className="settings-group"><button type="button" className="settings-row settings-signout" onClick={signOut}>Sign out</button></div>
+  </div>;
 }
 
 function CurrencyExchange() {
