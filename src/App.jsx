@@ -342,16 +342,26 @@ function Dashboard({ user }) {
     });
     return () => { active = false; };
   }, [user.id]);
-
-  return <>
-    <PageHead eyebrow="YOUR TRAVEL OVERVIEW" title={`Welcome, ${user.user_metadata?.display_name?.split(' ')[0] || 'traveller'}.`} description="Your trips, ideas and travel plans — together in one place." action={<Link className="btn btn-gold" to="/app/planner"><Plus size={17}/> Plan a trip</Link>}/>
-    <section className="dashboard-hero"><div className="dashboard-hero-copy"><span className="overline"><Globe2 size={15}/> YOUR WORLD, BETTER ORGANISED</span><h2>Make room for<br/><em>the journey.</em></h2><p>Start with a destination. Build a plan that works for you.</p><Link className="btn btn-light" to="/app/explore">Explore destinations <ArrowRight size={16}/></Link></div><div className="hero-decoration"><div className="hero-globe"><Globe2 size={78}/></div><span>DISCOVER</span><span>PLAN</span><span>EXPERIENCE</span></div></section>
-    <div className="section-title"><div><div className="eyebrow">YOUR TRAVEL</div><h2>Upcoming trips</h2></div><Link className="text-link" to="/app/planner">Open trip planner <ArrowUpRight size={15}/></Link></div>
-    {loading ? <div className="panel empty-state">Loading your trips…</div> : error ? <div className="panel inline-error"><b>Trips could not be loaded.</b><p>{error}</p><small>Check that the AVENZA trips database setup has been completed.</small></div> : trips.length ? <div className="trip-list">{trips.map(trip => <article className="trip-card" key={trip.id}><div className="trip-card-icon"><Plane size={21}/></div><div className="trip-card-main"><b>{trip.destination}</b><span>{trip.start_date || 'Dates not set'}{trip.end_date ? ` — ${trip.end_date}` : ''}</span></div><span className="trip-status">{trip.status || 'Planning'}</span></article>)}</div> : <div className="panel empty-state"><div className="empty-icon"><CalendarDays size={23}/></div><h3>Your first trip starts here</h3><p>Save a destination and dates to start building your travel plans.</p><Link className="btn btn-outline" to="/app/planner"><Plus size={16}/> Create your first trip</Link></div>}
-    <div className="section-title"><div><div className="eyebrow">DISCOVER</div><h2>Ideas for your next journey</h2></div><Link className="text-link" to="/app/explore">Explore all <ArrowRight size={15}/></Link></div>
-    <div className="destination-grid">{destinations.slice(0, 3).map(place => <DestinationCard key={place.name} place={place}/>)}</div>
-    <div className="dashboard-shortcuts"><Link to="/app/scam-shield"><ShieldCheck size={19}/><span><b>Travel safety</b><small>Learn how to check offers and bookings.</small></span><ArrowUpRight size={16}/></Link><Link to="/app/settings"><Settings size={19}/><span><b>Account settings</b><small>Review your profile and sign-in details.</small></span><ArrowUpRight size={16}/></Link></div>
-  </>;
+  const firstName = user.user_metadata?.display_name?.split(' ')[0] || 'traveller';
+  const nextTrip = trips.find(trip => !trip.end_date || trip.end_date >= new Date().toISOString().slice(0,10));
+  return <div className="home-redesign">
+    <div className="home-greeting"><div><span className="home-kicker">YOUR PERSONAL TRAVEL SPACE</span><h1>Good day, {firstName}<span className="greeting-period">.</span></h1><p>Where would you like the world to take you?</p></div><Link to="/app/planner" className="home-create-trip"><Plus size={17}/> New trip</Link></div>
+    <section className="home-feature">
+      <div className="home-feature-copy"><span className="home-feature-label"><Sparkles size={14}/> A WORLD OF POSSIBILITIES</span><h2>Go somewhere<br/><em>that moves you.</em></h2><p>Discover places worth remembering. Plan the details with confidence.</p><Link to="/app/explore" className="home-feature-button">Explore destinations <ArrowRight size={16}/></Link></div>
+      <div className="home-feature-visual" aria-hidden="true"><div className="home-orbit orbit-one"/><div className="home-orbit orbit-two"/><div className="home-globe"><Globe2 size={76} strokeWidth={1.05}/></div><div className="home-floating-card"><span className="home-mini-icon"><Plane size={15}/></span><span><b>Your next chapter</b><small>Starts with a destination</small></span></div><span className="home-coordinate">01°17′S · 36°49′E</span></div>
+    </section>
+    <section className="home-section home-journey-section"><div className="home-section-heading"><div><span className="home-kicker">YOUR PLANS</span><h2>Your journey, at a glance</h2></div><Link to="/app/planner">All trips <ArrowUpRight size={15}/></Link></div>
+      {loading ? <div className="home-trip-empty">Loading your trips…</div> : error ? <div className="home-trip-empty"><b>Trips couldn't be loaded.</b><span>{error}</span></div> : nextTrip ? <Link className="home-next-trip" to="/app/planner"><div className="home-trip-symbol"><Plane size={23}/></div><div className="home-trip-details"><span>NEXT ADVENTURE</span><b>{nextTrip.destination}</b><small>{nextTrip.start_date || 'Dates to be decided'}{nextTrip.end_date ? ' — '+nextTrip.end_date : ''}</small></div><span className="home-trip-status">{nextTrip.status || 'Planning'}</span><ArrowUpRight size={18}/></Link> : <div className="home-trip-empty"><div className="home-empty-symbol"><CalendarDays size={22}/></div><div><b>Your next adventure starts here.</b><span>Create a trip and keep every detail in one place.</span></div><Link to="/app/planner">Create a trip <ArrowRight size={15}/></Link></div>}
+    </section>
+    <section className="home-section"><div className="home-section-heading"><div><span className="home-kicker">MADE FOR THE CURIOUS</span><h2>Everything for the journey</h2></div></div><div className="home-tool-grid">
+      <Link to="/app/flights" className="home-tool-card home-tool-flight"><span className="home-tool-icon"><Plane size={20}/></span><span><b>Find flights</b><small>Explore routes and compare options</small></span><ArrowUpRight size={17}/></Link>
+      <Link to="/app/assistant" className="home-tool-card"><span className="home-tool-icon"><Sparkles size={20}/></span><span><b>Travel with AI</b><small>Get help shaping your itinerary</small></span><ArrowUpRight size={17}/></Link>
+      <Link to="/app/wallet" className="home-tool-card"><span className="home-tool-icon"><Wallet size={20}/></span><span><b>Travel wallet</b><small>Keep track of your trip spending</small></span><ArrowUpRight size={17}/></Link>
+      <Link to="/app/scam-shield" className="home-tool-card"><span className="home-tool-icon"><ShieldCheck size={20}/></span><span><b>Travel safety</b><small>Explore safer travel practices</small></span><ArrowUpRight size={17}/></Link>
+    </div></section>
+    <section className="home-section home-discover-section"><div className="home-section-heading"><div><span className="home-kicker">A LITTLE INSPIRATION</span><h2>Places to fall for</h2></div><Link to="/app/explore">Discover all <ArrowUpRight size={15}/></Link></div><div className="destination-grid">{destinations.slice(0,3).map(place=><DestinationCard key={place.name} place={place}/>)}</div></section>
+    <div className="home-bottom-note"><span><LockKeyhole size={14}/> Your plans stay connected to your account.</span><Link to="/app/settings">Account settings <ArrowRight size={14}/></Link></div>
+  </div>;
 }
 
 function DestinationCard({ place }) {
