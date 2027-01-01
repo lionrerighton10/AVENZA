@@ -627,3 +627,38 @@ body{background:#f6f8f7;color:var(--ink)}
  .bottom-navigation a svg{width:19px!important;height:19px!important}
  .bottom-navigation a span{font-size:9px!important}
 }
+
+
+/* AVENZA — quiet, precise, Apple-inspired visual language */
+:root{--av-ink:#172321;--av-muted:#78827e;--av-line:#e8ece9;--av-paper:#f7f8f7;--av-green:#315f50}
+html{scroll-behavior:smooth}
+body{background:var(--av-paper);color:var(--av-ink);-webkit-font-smoothing:antialiased}
+.app-shell.no-sidebar{background:var(--av-paper)}
+.app-shell.no-sidebar>.main-area>.topbar{background:rgba(250,251,250,.88);border-bottom:1px solid rgba(25,45,36,.07);backdrop-filter:saturate(180%) blur(22px)}
+.topbar-brand .brand-mark{background:#203b33;border-radius:11px;box-shadow:0 2px 5px rgba(20,40,32,.12)}
+.topbar-brand>b{font-size:13px;letter-spacing:1.55px;font-weight:750}
+.app-shell.no-sidebar>.main-area>.content{padding-top:clamp(26px,4vw,52px)}
+.page-head{margin-bottom:30px}
+.page-head h1{color:#172321;font-weight:680;letter-spacing:-1.8px;line-height:1.08}
+.page-head p{color:#78827e;line-height:1.65}
+.panel,.tool-card,.stat-card,.plan-card,.guide-card,.chat-main,.conversation-window,.conversation-list{border:1px solid rgba(28,52,42,.065);border-radius:21px;box-shadow:0 3px 16px rgba(25,45,36,.035)}
+.panel{background:#fff}
+.section-title h2{letter-spacing:-.55px;color:#1b2924}
+.btn{border-radius:999px;font-weight:650;letter-spacing:-.1px}
+input,select,textarea{border-radius:12px}
+.bottom-navigation{grid-template-columns:repeat(6,minmax(0,1fr))!important;width:min(760px,calc(100vw - 40px))!important;padding:8px!important;gap:4px!important;border:1px solid rgba(28,52,42,.09)!important;border-radius:22px!important;background:rgba(255,255,255,.88)!important;box-shadow:0 10px 34px rgba(24,43,35,.13)!important;backdrop-filter:saturate(180%) blur(24px)!important}
+.bottom-navigation a{min-height:55px!important;gap:5px!important;border-radius:15px!important;color:#818b86!important}
+.bottom-navigation a svg{width:19px!important;height:19px!important;stroke-width:1.8!important}
+.bottom-navigation a span{font-size:9px!important;font-weight:650!important;letter-spacing:-.1px!important}
+.bottom-navigation a.active{background:#edf3ef!important;color:#285b48!important}
+.bottom-navigation a.active svg{stroke-width:2.2!important}
+@media(min-width:761px){.bottom-navigation{width:min(760px,calc(100vw - 48px))!important}.bottom-navigation a{flex-direction:row!important;gap:8px!important}.bottom-navigation a span{font-size:10px!important}}
+@media(max-width:760px){
+ .app-shell.no-sidebar>.main-area>.content{padding:23px 17px 38px!important}
+ .page-head h1{font-size:clamp(27px,7vw,34px);letter-spacing:-1.45px}
+ .bottom-navigation{left:8px!important;right:8px!important;bottom:calc(9px + env(safe-area-inset-bottom))!important;width:auto!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:2px!important;padding:6px 4px!important;border-radius:19px!important}
+ .bottom-navigation a{min-height:49px!important;gap:3px!important;padding:2px 0!important}
+ .bottom-navigation a svg{width:18px!important;height:18px!important}
+ .bottom-navigation a span{font-size:8px!important;letter-spacing:-.2px!important}
+}
+@media(max-width:370px){.bottom-navigation a span{font-size:7px!important}.bottom-navigation a svg{width:17px!important;height:17px!important}}
