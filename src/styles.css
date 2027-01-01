@@ -325,3 +325,19 @@ strong.income{color:var(--green)}
 .destination-card:has(img)::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,.05) 40%,rgba(0,0,0,.75))}
 .destination-card:has(img) .destination-arrow{background:rgba(0,0,0,.4)}
 .photo-credits{margin:12px 0 0;font-size:11px;color:var(--secondary)}
+
+/* Explore: filter chips and destination sheet */
+button.destination-card{width:100%;border:0;text-align:left;cursor:pointer;font:inherit;color:#fff}
+.chips{display:flex;gap:8px;margin:-8px 0 20px;padding:4px 0;overflow-x:auto;scrollbar-width:none}
+.chips button{flex-shrink:0;min-height:36px;padding:6px 16px;border:0;border-radius:980px;background:var(--surface);font-size:14px;font-weight:500}
+.chips button.active{background:var(--ink);color:var(--bg)}
+.sheet{position:relative;width:100%;max-width:480px;max-height:calc(100dvh - 32px);overflow-y:auto;border-radius:28px;background:var(--surface)}
+.sheet-photo.destination-card{min-height:260px;border-radius:0;transform:none}
+.sheet-photo h2{font-size:34px;margin-bottom:4px}
+.sheet-close{position:absolute;top:16px;right:16px;display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.45);color:#fff}
+.sheet-body{display:grid;gap:10px;padding:22px}
+.sheet-body h3{margin:0}
+.sheet-body ul{margin:0 0 8px;padding:0;list-style:none}
+.sheet-body li{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
+.sheet-body li svg{color:var(--accent)}
+@media(max-width:600px){.sheet-backdrop{align-items:end;padding:0}.sheet{max-height:92dvh;border-radius:28px 28px 0 0}}

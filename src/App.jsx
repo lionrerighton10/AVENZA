@@ -23,12 +23,12 @@ const navigation = [
 ];
 
 const destinations = [
-  { name: 'Nairobi', photo: { file: 'Buffalo Nairobi Skyline Savannah Kenya May19 R1600769.jpg', author: 'Tagooty', licence: 'CC BY-SA 4.0', url: 'https://creativecommons.org/licenses/by-sa/4.0/' }, country: 'Kenya', description: 'City culture, food and nearby wildlife', style: 'city' },
-  { name: 'Mombasa', photo: { file: 'Fort Jesus, Mombasa.png', author: 'Shellsofafricasafaris.com', licence: 'CC BY-SA 4.0', url: 'https://creativecommons.org/licenses/by-sa/4.0/' }, country: 'Kenya', description: 'Coastal heritage and ocean views', style: 'coast' },
-  { name: 'Cape Town', photo: { file: 'Waiting Sunset Table Mountain Cape Town South Africa Luca Galuzzi 2004.JPG', author: 'Luca Galuzzi, galuzzi.it', licence: 'CC BY-SA 2.5', url: 'https://creativecommons.org/licenses/by-sa/2.5/' }, country: 'South Africa', description: 'Mountain scenery and coastal culture', style: 'mountain' },
-  { name: 'Kyoto', photo: { file: 'Kiyomizu-dera, Kyoto, November 2016 -01.jpg', author: 'Martin Falbisoner', licence: 'CC BY-SA 4.0', url: 'https://creativecommons.org/licenses/by-sa/4.0/' }, country: 'Japan', description: 'Historic streets, gardens and cuisine', style: 'temple' },
-  { name: 'Lisbon', photo: { file: 'Alfama-CCBY.jpg', author: 'Miguel Vieira', licence: 'CC BY 2.0', url: 'https://creativecommons.org/licenses/by/2.0/' }, country: 'Portugal', description: 'Architecture, viewpoints and food', style: 'city' },
-  { name: 'Kigali', photo: { file: 'Kigali2018Cropped.jpg', author: 'Adrien K', licence: 'CC BY 2.0', url: 'https://creativecommons.org/licenses/by/2.0/' }, country: 'Rwanda', description: 'Green hills and contemporary culture', style: 'mountain' }
+  { name: 'Nairobi', airport: 'NBO', highlights: ['Nairobi National Park', 'Giraffe Centre', 'Karen Blixen Museum'], photo: { file: 'Buffalo Nairobi Skyline Savannah Kenya May19 R1600769.jpg', author: 'Tagooty', licence: 'CC BY-SA 4.0', url: 'https://creativecommons.org/licenses/by-sa/4.0/' }, country: 'Kenya', description: 'City culture, food and nearby wildlife', style: 'city' },
+  { name: 'Mombasa', airport: 'MBA', highlights: ['Fort Jesus', 'Old Town walk', 'Beaches at Nyali and Diani'], photo: { file: 'Fort Jesus, Mombasa.png', author: 'Shellsofafricasafaris.com', licence: 'CC BY-SA 4.0', url: 'https://creativecommons.org/licenses/by-sa/4.0/' }, country: 'Kenya', description: 'Coastal heritage and ocean views', style: 'coast' },
+  { name: 'Cape Town', airport: 'CPT', highlights: ['Table Mountain', 'Bo-Kaap', 'Cape Point'], photo: { file: 'Waiting Sunset Table Mountain Cape Town South Africa Luca Galuzzi 2004.JPG', author: 'Luca Galuzzi, galuzzi.it', licence: 'CC BY-SA 2.5', url: 'https://creativecommons.org/licenses/by-sa/2.5/' }, country: 'South Africa', description: 'Mountain scenery and coastal culture', style: 'mountain' },
+  { name: 'Kyoto', airport: 'KIX', highlights: ['Fushimi Inari shrine', 'Kiyomizu-dera temple', 'Arashiyama'], photo: { file: 'Kiyomizu-dera, Kyoto, November 2016 -01.jpg', author: 'Martin Falbisoner', licence: 'CC BY-SA 4.0', url: 'https://creativecommons.org/licenses/by-sa/4.0/' }, country: 'Japan', description: 'Historic streets, gardens and cuisine', style: 'temple' },
+  { name: 'Lisbon', airport: 'LIS', highlights: ['Alfama district', 'Belém Tower', 'Tram 28'], photo: { file: 'Alfama-CCBY.jpg', author: 'Miguel Vieira', licence: 'CC BY 2.0', url: 'https://creativecommons.org/licenses/by/2.0/' }, country: 'Portugal', description: 'Architecture, viewpoints and food', style: 'city' },
+  { name: 'Kigali', airport: 'KGL', highlights: ['Kigali Genocide Memorial', 'Kimironko Market', 'Inema Arts Center'], photo: { file: 'Kigali2018Cropped.jpg', author: 'Adrien K', licence: 'CC BY 2.0', url: 'https://creativecommons.org/licenses/by/2.0/' }, country: 'Rwanda', description: 'Green hills and contemporary culture', style: 'mountain' }
 ];
 
 function App() {
@@ -355,8 +355,39 @@ function Dashboard({ user }) {
   </>;
 }
 
-function DestinationCard({ place }) {
-  return <Link to="/app/explore" className={`destination-card ${place.style}`}><img src={'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(place.photo.file) + '?width=900'} alt="" loading="lazy" onError={event => event.currentTarget.remove()}/><span className="destination-country">{place.country}</span><div><h3>{place.name}</h3><p>{place.description}</p></div><span className="destination-arrow"><ArrowUpRight size={17}/></span></Link>;
+function DestinationCard({ place, onOpen }) {
+  const content = <><img src={'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(place.photo.file) + '?width=900'} alt="" loading="lazy" onError={event => event.currentTarget.remove()}/><span className="destination-country">{place.country}</span><div><h3>{place.name}</h3><p>{place.description}</p></div><span className="destination-arrow"><ArrowUpRight size={17}/></span></>;
+  const className = `destination-card ${place.style}`;
+  if (onOpen) return <button type="button" className={className} onClick={() => onOpen(place)}>{content}</button>;
+  return <Link to="/app/explore" state={{ open: place.name }} className={className}>{content}</Link>;
+}
+
+const categories = [['all','All'],['city','Cities'],['coast','Coast'],['mountain','Mountains'],['temple','Heritage']];
+
+function DestinationSheet({ place, onClose }) {
+  const navigate = useNavigate();
+  useEffect(() => {
+    const onKey = event => { if (event.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  return <div className="booking-modal-backdrop sheet-backdrop" role="presentation" onClick={onClose}>
+    <section className="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" onClick={event => event.stopPropagation()}>
+      <div className={`sheet-photo destination-card ${place.style}`}>
+        <img src={'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(place.photo.file) + '?width=900'} alt="" onError={event => event.currentTarget.remove()}/>
+        <span className="destination-country">{place.country}</span>
+        <div><h2 id="sheet-title">{place.name}</h2><p>{place.description}</p></div>
+      </div>
+      <button type="button" className="sheet-close" onClick={onClose} aria-label="Close" autoFocus><X size={18}/></button>
+      <div className="sheet-body">
+        <h3>Highlights</h3>
+        <ul>{place.highlights.map(item => <li key={item}><MapPin size={16}/>{item}</li>)}</ul>
+        <button type="button" className="btn btn-gold" onClick={() => navigate('/app/planner', { state: { destination: `${place.name}, ${place.country}` } })}><CalendarDays size={17}/> Plan this trip</button>
+        <button type="button" className="btn btn-outline" onClick={() => navigate('/app/flights', { state: { to: place.airport } })}><Plane size={17}/> Find flights to {place.airport}</button>
+        <PhotoCredits places={[place]}/>
+      </div>
+    </section>
+  </div>;
 }
 
 function PhotoCredits({ places }) {
@@ -364,13 +395,25 @@ function PhotoCredits({ places }) {
 }
 
 function Explore() {
+  const location = useLocation();
   const [search, setSearch] = useState('');
-  const filtered = destinations.filter(place => `${place.name} ${place.country} ${place.description}`.toLowerCase().includes(search.toLowerCase()));
-  return <><PageHead eyebrow="Discover the world" title="Find your next somewhere." description="Explore a starting collection of destinations and save an idea in your trip planner."/><div className="searchbar"><Compass size={18}/><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search destinations or experiences"/></div><div className="destination-grid explore-grid">{filtered.map(place => <DestinationCard key={place.name} place={place}/>)}</div>{filtered.length > 0 && <PhotoCredits places={filtered}/>}{!filtered.length && <div className="panel empty-state">No destinations match that search.</div>}<p className="data-note">Destination collection is an editorial starting point, not a live travel advisory or booking feed.</p></>;
+  const [category, setCategory] = useState('all');
+  const [selected, setSelected] = useState(() => destinations.find(place => place.name === location.state?.open) || null);
+  const close = React.useCallback(() => setSelected(null), []);
+  const filtered = destinations.filter(place => (category === 'all' || place.style === category) && `${place.name} ${place.country} ${place.description} ${place.highlights.join(' ')}`.toLowerCase().includes(search.toLowerCase()));
+  return <><PageHead eyebrow="Discover the world" title="Find your next somewhere." description="Tap a place to see the highlights, then plan your trip."/>
+    <div className="searchbar"><Compass size={18}/><input value={search} onChange={event => setSearch(event.target.value)} aria-label="Search destinations" placeholder="Search destinations or sights"/></div>
+    <div className="chips" role="group" aria-label="Category">{categories.map(([id,label]) => <button type="button" key={id} className={category===id?'active':''} aria-pressed={category===id} onClick={() => setCategory(id)}>{label}</button>)}</div>
+    <div className="destination-grid explore-grid">{filtered.map(place => <DestinationCard key={place.name} place={place} onOpen={setSelected}/>)}</div>
+    {filtered.length > 0 ? <PhotoCredits places={filtered}/> : <div className="panel empty-state">No destinations match that search.</div>}
+    <p className="data-note">Destination collection is an editorial starting point, not a live travel advisory or booking feed.</p>
+    {selected && <DestinationSheet place={selected} onClose={close}/>}
+  </>;
 }
 
 function Planner({ user }) {
-  const [destination, setDestination] = useState('');
+  const location = useLocation();
+  const [destination, setDestination] = useState(location.state?.destination || '');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [budget, setBudget] = useState('');
@@ -528,8 +571,9 @@ function CurrencyExchange() {
 function Flights() {
   const dateOffset = (days) => { const d = new Date(); d.setDate(d.getDate()+days); return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'); };
   const [tripType,setTripType]=useState('round');
-  const [from,setFrom]=useState('NBO');
-  const [to,setTo]=useState('MBA');
+  const wanted=useLocation().state?.to;
+  const [from,setFrom]=useState(wanted==='NBO'?'MBA':'NBO');
+  const [to,setTo]=useState(wanted||'MBA');
   const [depart,setDepart]=useState(dateOffset(14));
   const [returnDate,setReturnDate]=useState(dateOffset(21));
   const [travellers,setTravellers]=useState('1');
