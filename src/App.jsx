@@ -23,12 +23,12 @@ const navigation = [
 ];
 
 const destinations = [
-  { name: 'Nairobi', country: 'Kenya', description: 'City culture, food and nearby wildlife', style: 'city' },
-  { name: 'Mombasa', country: 'Kenya', description: 'Coastal heritage and ocean views', style: 'coast' },
-  { name: 'Cape Town', country: 'South Africa', description: 'Mountain scenery and coastal culture', style: 'mountain' },
-  { name: 'Kyoto', country: 'Japan', description: 'Historic streets, gardens and cuisine', style: 'temple' },
-  { name: 'Lisbon', country: 'Portugal', description: 'Architecture, viewpoints and food', style: 'city' },
-  { name: 'Kigali', country: 'Rwanda', description: 'Green hills and contemporary culture', style: 'mountain' }
+  { name: 'Nairobi', photo: { file: 'Buffalo Nairobi Skyline Savannah Kenya May19 R1600769.jpg', author: 'Tagooty', licence: 'CC BY-SA 4.0', url: 'https://creativecommons.org/licenses/by-sa/4.0/' }, country: 'Kenya', description: 'City culture, food and nearby wildlife', style: 'city' },
+  { name: 'Mombasa', photo: { file: 'Fort Jesus, Mombasa.png', author: 'Shellsofafricasafaris.com', licence: 'CC BY-SA 4.0', url: 'https://creativecommons.org/licenses/by-sa/4.0/' }, country: 'Kenya', description: 'Coastal heritage and ocean views', style: 'coast' },
+  { name: 'Cape Town', photo: { file: 'Waiting Sunset Table Mountain Cape Town South Africa Luca Galuzzi 2004.JPG', author: 'Luca Galuzzi, galuzzi.it', licence: 'CC BY-SA 2.5', url: 'https://creativecommons.org/licenses/by-sa/2.5/' }, country: 'South Africa', description: 'Mountain scenery and coastal culture', style: 'mountain' },
+  { name: 'Kyoto', photo: { file: 'Kiyomizu-dera, Kyoto, November 2016 -01.jpg', author: 'Martin Falbisoner', licence: 'CC BY-SA 4.0', url: 'https://creativecommons.org/licenses/by-sa/4.0/' }, country: 'Japan', description: 'Historic streets, gardens and cuisine', style: 'temple' },
+  { name: 'Lisbon', photo: { file: 'Alfama-CCBY.jpg', author: 'Miguel Vieira', licence: 'CC BY 2.0', url: 'https://creativecommons.org/licenses/by/2.0/' }, country: 'Portugal', description: 'Architecture, viewpoints and food', style: 'city' },
+  { name: 'Kigali', photo: { file: 'Kigali2018Cropped.jpg', author: 'Adrien K', licence: 'CC BY 2.0', url: 'https://creativecommons.org/licenses/by/2.0/' }, country: 'Rwanda', description: 'Green hills and contemporary culture', style: 'mountain' }
 ];
 
 function App() {
@@ -350,18 +350,23 @@ function Dashboard({ user }) {
     {loading ? <div className="panel empty-state">Loading your trips…</div> : error ? <div className="panel inline-error"><b>Trips could not be loaded.</b><p>{error}</p><small>Check that the AVENZA trips database setup has been completed.</small></div> : trips.length ? <div className="trip-list">{trips.map(trip => <article className="trip-card" key={trip.id}><div className="trip-card-icon"><Plane size={21}/></div><div className="trip-card-main"><b>{trip.destination}</b><span>{trip.start_date || 'Dates not set'}{trip.end_date ? ` — ${trip.end_date}` : ''}</span></div><span className="trip-status">{trip.status || 'Planning'}</span></article>)}</div> : <div className="panel empty-state"><div className="empty-icon"><CalendarDays size={23}/></div><h3>Your first trip starts here</h3><p>Save a destination and dates to start building your travel plans.</p><Link className="btn btn-outline" to="/app/planner"><Plus size={16}/> Create your first trip</Link></div>}
     <div className="section-title"><div><div className="eyebrow">Discover</div><h2>Ideas for your next journey</h2></div><Link className="text-link" to="/app/explore">Explore all <ArrowRight size={15}/></Link></div>
     <div className="destination-grid">{destinations.slice(0, 3).map(place => <DestinationCard key={place.name} place={place}/>)}</div>
+    <PhotoCredits places={destinations.slice(0, 3)}/>
     <div className="dashboard-shortcuts"><Link to="/app/scam-shield"><ShieldCheck size={19}/><span><b>Travel safety</b><small>Learn how to check offers and bookings.</small></span><ArrowUpRight size={16}/></Link><Link to="/app/guides"><Users size={19}/><span><b>Local guides</b><small>Find experiences with verified guides.</small></span><ArrowUpRight size={16}/></Link><Link to="/app/currency"><Banknote size={19}/><span><b>Currency</b><small>Convert money at reference rates.</small></span><ArrowUpRight size={16}/></Link><Link to="/app/emergency"><Siren size={19}/><span><b>Emergency centre</b><small>Contacts and advisories, coming soon.</small></span><ArrowUpRight size={16}/></Link><Link to="/app/settings"><Settings size={19}/><span><b>Account settings</b><small>Review your profile and sign-in details.</small></span><ArrowUpRight size={16}/></Link></div>
   </>;
 }
 
 function DestinationCard({ place }) {
-  return <Link to="/app/explore" className={`destination-card ${place.style}`}><span className="destination-country">{place.country}</span><div><h3>{place.name}</h3><p>{place.description}</p></div><span className="destination-arrow"><ArrowUpRight size={17}/></span></Link>;
+  return <Link to="/app/explore" className={`destination-card ${place.style}`}><img src={'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(place.photo.file) + '?width=900'} alt="" loading="lazy" onError={event => event.currentTarget.remove()}/><span className="destination-country">{place.country}</span><div><h3>{place.name}</h3><p>{place.description}</p></div><span className="destination-arrow"><ArrowUpRight size={17}/></span></Link>;
+}
+
+function PhotoCredits({ places }) {
+  return <p className="photo-credits">Photos (cropped) from Wikimedia Commons: {places.map((place, index) => <React.Fragment key={place.name}>{index > 0 && '; '}<a href={'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(place.photo.file.replaceAll(' ', '_'))} target="_blank" rel="noreferrer">{place.name}</a> by {place.photo.author}, <a href={place.photo.url} target="_blank" rel="noreferrer">{place.photo.licence}</a></React.Fragment>)}.</p>;
 }
 
 function Explore() {
   const [search, setSearch] = useState('');
   const filtered = destinations.filter(place => `${place.name} ${place.country} ${place.description}`.toLowerCase().includes(search.toLowerCase()));
-  return <><PageHead eyebrow="Discover the world" title="Find your next somewhere." description="Explore a starting collection of destinations and save an idea in your trip planner."/><div className="searchbar"><Compass size={18}/><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search destinations or experiences"/></div><div className="destination-grid explore-grid">{filtered.map(place => <DestinationCard key={place.name} place={place}/>)}</div>{!filtered.length && <div className="panel empty-state">No destinations match that search.</div>}<p className="data-note">Destination collection is an editorial starting point, not a live travel advisory or booking feed.</p></>;
+  return <><PageHead eyebrow="Discover the world" title="Find your next somewhere." description="Explore a starting collection of destinations and save an idea in your trip planner."/><div className="searchbar"><Compass size={18}/><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search destinations or experiences"/></div><div className="destination-grid explore-grid">{filtered.map(place => <DestinationCard key={place.name} place={place}/>)}</div>{filtered.length > 0 && <PhotoCredits places={filtered}/>}{!filtered.length && <div className="panel empty-state">No destinations match that search.</div>}<p className="data-note">Destination collection is an editorial starting point, not a live travel advisory or booking feed.</p></>;
 }
 
 function Planner({ user }) {
