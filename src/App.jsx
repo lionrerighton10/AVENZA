@@ -31,6 +31,12 @@ const destinations = [
   { name: 'Kigali', airport: 'KGL', highlights: ['Kigali Genocide Memorial', 'Kimironko Market', 'Inema Arts Center'], photo: { file: 'Kigali2018Cropped.jpg', author: 'Adrien K', licence: 'CC BY 2.0', url: 'https://creativecommons.org/licenses/by/2.0/' }, country: 'Rwanda', description: 'Green hills and contemporary culture', style: 'mountain' }
 ];
 
+const featuredPlaces = [
+  { name: 'Nairobi National Park', city: 'Nairobi, Kenya', kind: 'Wildlife park', description: 'A remarkable safari landscape just beyond the city skyline.', style: 'mountain' },
+  { name: 'Diani Beach', city: 'Kwale County, Kenya', kind: 'Beach', description: 'White-sand coastline, warm Indian Ocean water and palms.', style: 'coast' },
+  { name: 'Table Mountain', city: 'Cape Town, South Africa', kind: 'Mountain', description: 'Iconic summit views over the city and Atlantic coastline.', style: 'temple' }
+];
+
 function App() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -351,6 +357,8 @@ function Dashboard({ user }) {
     <div className="section-title"><div><div className="eyebrow">Discover</div><h2>Ideas for your next journey</h2></div><Link className="text-link" to="/app/explore">Explore all <ArrowRight size={15}/></Link></div>
     <div className="destination-grid">{destinations.slice(0, 3).map(place => <DestinationCard key={place.name} place={place}/>)}</div>
     <PhotoCredits places={destinations.slice(0, 3)}/>
+    <div className="section-title"><div><div className="eyebrow">Worth the detour</div><h2>Three places to experience</h2></div><Link className="text-link" to="/app/explore">Discover more <ArrowRight size={15}/></Link></div>
+    <div className="featured-place-grid">{featuredPlaces.map(place=><article className={'featured-place-card '+place.style} key={place.name}><span>{place.kind}</span><div><h3>{place.name}</h3><p>{place.city}</p><small>{place.description}</small></div></article>)}</div>
     <div className="dashboard-shortcuts"><Link to="/app/scam-shield"><ShieldCheck size={19}/><span><b>Travel safety</b><small>Learn how to check offers and bookings.</small></span><ArrowUpRight size={16}/></Link><Link to="/app/guides"><Users size={19}/><span><b>Local guides</b><small>Find experiences with verified guides.</small></span><ArrowUpRight size={16}/></Link><Link to="/app/currency"><Banknote size={19}/><span><b>Currency</b><small>Convert money at reference rates.</small></span><ArrowUpRight size={16}/></Link><Link to="/app/emergency"><Siren size={19}/><span><b>Emergency centre</b><small>Contacts and advisories, coming soon.</small></span><ArrowUpRight size={16}/></Link><Link to="/app/settings"><Settings size={19}/><span><b>Account settings</b><small>Review your profile and sign-in details.</small></span><ArrowUpRight size={16}/></Link></div>
   </>;
 }
@@ -362,36 +370,15 @@ function DestinationCard({ place, onOpen }) {
   return <Link to="/app/explore" state={{ open: place.name }} className={className}>{content}</Link>;
 }
 
-const categories = [['all','All'],['city','Cities'],['coast','Coast'],['mountain','Mountains'],['temple','Heritage']];
+const categories = [['all','All places'],['city','Cities'],['beach','Beaches'],['mountain','Mountains'],['park','Parks']];
 
-function DestinationSheet({ place, onClose }) {
-  const navigate = useNavigate();
-  useEffect(() => {
-    const onKey = event => { if (event.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
-  return <div className="booking-modal-backdrop sheet-backdrop" role="presentation" onClick={onClose}>
-    <section className="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" onClick={event => event.stopPropagation()}>
-      <div className={`sheet-photo destination-card ${place.style}`}>
-        <img src={'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(place.photo.file) + '?width=900'} alt="" onError={event => event.currentTarget.remove()}/>
-        <span className="destination-country">{place.country}</span>
-        <div><h2 id="sheet-title">{place.name}</h2><p>{place.description}</p></div>
-      </div>
-      <button type="button" className="sheet-close" onClick={onClose} aria-label="Close" autoFocus><X size={18}/></button>
-      <div className="sheet-body">
-        <h3>Highlights</h3>
-        <ul>{place.highlights.map(item => <li key={item}><MapPin size={16}/>{item}</li>)}</ul>
-        <button type="button" className="btn btn-gold" onClick={() => navigate('/app/planner', { state: { destination: `${place.name}, ${place.country}` } })}><CalendarDays size={17}/> Plan this trip</button>
-        <button type="button" className="btn btn-outline" onClick={() => navigate('/app/flights', { state: { to: place.airport } })}><Plane size={17}/> Find flights to {place.airport}</button>
-        <PhotoCredits places={[place]}/>
-      </div>
-    </section>
-  </div>;
-}
-
-function PhotoCredits({ places }) {
-  return <p className="photo-credits">Photos (cropped) from Wikimedia Commons: {places.map((place, index) => <React.Fragment key={place.name}>{index > 0 && '; '}<a href={'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(place.photo.file.replaceAll(' ', '_'))} target="_blank" rel="noreferrer">{place.name}</a> by {place.photo.author}, <a href={place.photo.url} target="_blank" rel="noreferrer">{place.photo.licence}</a></React.Fragment>)}.</p>;
+function GlobalPlaceCard({ place }) {
+  const p=place.properties||{};
+  const name=p.name||p.city||p.town||p.village||'Unnamed place';
+  const area=[p.city,p.state,p.country].filter((v,i,a)=>v&&a.indexOf(v)===i&&v!==name).join(', ');
+  const type=p.osm_value||p.type||'Place';
+  const mapUrl=place.geometry?.coordinates?('https://www.openstreetmap.org/?mlat='+place.geometry.coordinates[1]+'&mlon='+place.geometry.coordinates[0]+'#map=13/'+place.geometry.coordinates[1]+'/'+place.geometry.coordinates[0]):'https://www.openstreetmap.org/';
+  return <article className="global-place-card"><div className="global-place-icon"><MapPin size={20}/></div><div className="global-place-copy"><b>{name}</b><span>{area||p.country||'Worldwide'}</span><small>{type.replaceAll('_',' ')}</small></div><a href={mapUrl} target="_blank" rel="noreferrer" aria-label={'View '+name+' on map'}><ArrowUpRight size={18}/></a></article>;
 }
 
 function Explore() {
@@ -399,15 +386,36 @@ function Explore() {
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('all');
   const [selected, setSelected] = useState(() => destinations.find(place => place.name === location.state?.open) || null);
+  const [globalPlaces,setGlobalPlaces]=useState([]);
+  const [searching,setSearching]=useState(false);
+  const [searchError,setSearchError]=useState('');
   const close = React.useCallback(() => setSelected(null), []);
-  const filtered = destinations.filter(place => (category === 'all' || place.style === category) && `${place.name} ${place.country} ${place.description} ${place.highlights.join(' ')}`.toLowerCase().includes(search.toLowerCase()));
-  return <><PageHead eyebrow="Discover the world" title="Find your next somewhere." description="Tap a place to see the highlights, then plan your trip."/>
-    <div className="searchbar"><Compass size={18}/><input value={search} onChange={event => setSearch(event.target.value)} aria-label="Search destinations" placeholder="Search destinations or sights"/></div>
-    <div className="chips" role="group" aria-label="Category">{categories.map(([id,label]) => <button type="button" key={id} className={category===id?'active':''} aria-pressed={category===id} onClick={() => setCategory(id)}>{label}</button>)}</div>
-    <div className="destination-grid explore-grid">{filtered.map(place => <DestinationCard key={place.name} place={place} onOpen={setSelected}/>)}</div>
-    {filtered.length > 0 ? <PhotoCredits places={filtered}/> : <div className="panel empty-state">No destinations match that search.</div>}
-    <p className="data-note">Destination collection is an editorial starting point, not a live travel advisory or booking feed.</p>
-    {selected && <DestinationSheet place={selected} onClose={close}/>}
+  useEffect(()=>{
+    const query=search.trim();
+    if(!query){setGlobalPlaces([]);setSearching(false);setSearchError('');return;}
+    const controller=new AbortController();
+    const timer=setTimeout(async()=>{
+      setSearching(true);setSearchError('');
+      try{
+        const tags={city:'place:city',beach:'natural:beach',mountain:'natural:peak',park:'leisure:park'};
+        const params=new URLSearchParams({q:query,limit:'24',lang:'en'});
+        if(tags[category])params.set('osm_tag',tags[category]);
+        const response=await fetch('https://photon.komoot.io/api/?'+params.toString(),{signal:controller.signal,headers:{Accept:'application/json'}});
+        if(!response.ok)throw new Error('Global place search is temporarily unavailable.');
+        const data=await response.json();
+        setGlobalPlaces(data.features||[]);
+      }catch(error){if(error.name!=='AbortError')setSearchError(error.message||'Could not search places right now.');}
+      finally{if(!controller.signal.aborted)setSearching(false);}
+    },450);
+    return()=>{clearTimeout(timer);controller.abort();};
+  },[search,category]);
+  const filtered = destinations.filter(place => (category==='all'||(category==='city'&&place.style==='city')||(category==='beach'&&place.style==='coast')||(category==='mountain'&&place.style==='mountain')||(category==='park'&&place.highlights.some(x=>/park/i.test(x)))) && `${place.name} ${place.country} ${place.description} ${place.highlights.join(' ')}`.toLowerCase().includes(search.toLowerCase()));
+  return <><PageHead eyebrow="Discover the world" title="Find your next somewhere." description="Search cities, beaches, mountains and parks around the world."/>
+    <div className="searchbar global-searchbar"><Compass size={18}/><input value={search} onChange={event=>setSearch(event.target.value)} aria-label="Search cities, beaches, mountains and parks worldwide" placeholder="Search any city, beach, mountain or park…"/>{search&&<button type="button" className="search-clear" onClick={()=>setSearch('')} aria-label="Clear search"><X size={17}/></button>}</div>
+    <div className="chips" role="group" aria-label="Place type">{categories.map(([id,label])=><button type="button" key={id} className={category===id?'active':''} aria-pressed={category===id} onClick={()=>setCategory(id)}>{label}</button>)}</div>
+    {search.trim()?<section className="global-search-results"><div className="section-title"><div><div className="eyebrow">Open global map data</div><h2>{searching?'Searching worldwide…':globalPlaces.length+' places found'}</h2></div></div>{searching&&<div className="panel empty-state">Looking across worldwide place data…</div>}{searchError&&<div className="panel inline-error">{searchError}</div>}{!searching&&!searchError&&globalPlaces.length>0&&<div className="global-place-grid">{globalPlaces.map((place,index)=><GlobalPlaceCard key={place.properties?.osm_id||index} place={place}/>)}</div>}{!searching&&!searchError&&!globalPlaces.length&&<div className="panel empty-state">No matching places found. Try another spelling or choose a different category.</div>}</section>:<><div className="section-title"><div><div className="eyebrow">A few ideas to get started</div><h2>Explore popular destinations</h2></div></div><div className="destination-grid explore-grid">{destinations.slice(0,3).map(place=><DestinationCard key={place.name} place={place} onOpen={setSelected}/>)}</div><PhotoCredits places={destinations.slice(0,3)}/><div className="section-title"><div><div className="eyebrow">Worth the detour</div><h2>Three places to experience</h2></div></div><div className="featured-place-grid">{featuredPlaces.map(place=><article className={'featured-place-card '+place.style} key={place.name}><span>{place.kind}</span><div><h3>{place.name}</h3><p>{place.city}</p><small>{place.description}</small></div></article>)}</div></>}
+    <p className="data-note">Worldwide search uses OpenStreetMap place data through Photon. Coverage and names vary by region; always check local access, conditions and opening information before travelling.</p>
+    {selected&&<DestinationSheet place={selected} onClose={close}/>}
   </>;
 }
 
