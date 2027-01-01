@@ -367,3 +367,18 @@ button.destination-card{width:100%;border:0;text-align:left;cursor:pointer;font:
 .global-place-copy small{margin-top:3px;font-size:11px;color:var(--secondary);text-transform:capitalize}
 .global-place-card>a{display:grid;place-items:center;flex-shrink:0;width:34px;height:34px;border-radius:50%;background:var(--fill);color:var(--accent)}
 @media(max-width:700px){.featured-place-grid{grid-template-columns:1fr}.featured-place-card{min-height:175px}.global-place-grid{grid-template-columns:1fr}}
+
+
+/* In-app flight search status */
+.flight-results-panel{margin-top:22px;padding:26px;border:1px solid var(--line,#e7eaf0);border-radius:22px;background:var(--surface,#fff)}
+.flight-results-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;padding-bottom:20px;border-bottom:1px solid var(--line,#e7eaf0)}
+.flight-results-heading h2{display:flex;align-items:center;gap:10px;margin:7px 0;font-size:clamp(22px,3vw,30px);letter-spacing:-.04em}
+.flight-results-heading p{margin:0;color:var(--muted,#687386);font-size:14px;line-height:1.6}
+.flight-provider-status{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;background:var(--soft,#f4f6f9);color:var(--muted,#687386);font-size:12px;font-weight:650;white-space:nowrap}
+.flight-provider-status span{width:7px;height:7px;border-radius:50%;background:#d49a3a}
+.flight-no-results{display:flex;align-items:flex-start;gap:16px;padding:24px 0 4px}
+.flight-no-results-icon{display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;border-radius:16px;background:var(--soft,#f4f6f9);color:var(--accent,#416b9d)}
+.flight-no-results h3{margin:1px 0 8px;font-size:17px;letter-spacing:-.02em}
+.flight-no-results p{max-width:720px;margin:0;color:var(--muted,#687386);font-size:14px;line-height:1.7}
+.flight-no-results .flight-no-results-note{margin-top:10px;font-size:12px}
+@media(max-width:620px){.flight-results-panel{padding:19px}.flight-results-heading{flex-direction:column}.flight-no-results{gap:12px}.flight-no-results-icon{flex-basis:40px;width:40px;height:40px}}
