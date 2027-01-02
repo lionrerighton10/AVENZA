@@ -456,3 +456,11 @@ button.destination-card{width:100%;border:0;text-align:left;cursor:pointer;font:
 .scam-disclaimer svg{flex:0 0 auto;margin-top:1px}
 @media(max-width:760px){.scam-hero{grid-template-columns:1fr;padding:24px}.scam-hero-art{display:none}.scam-tools-grid{grid-template-columns:1fr}.scam-pattern-grid{grid-template-columns:1fr 1fr}.scam-destination-search{grid-template-columns:1fr}}
 @media(max-width:480px){.scam-pattern-grid{grid-template-columns:1fr}.scam-tool-card{padding:17px}.scam-hero{min-height:0}.scam-shield-mark{padding:8px 10px}}
+
+/* Live flight results */
+.flight-results{display:grid;gap:12px;margin-top:18px}
+.flight-results>p{margin:0}
+.flight-result{display:grid;gap:10px}
+.flight-result-head{display:flex;justify-content:space-between;gap:12px;font-size:18px}
+.flight-leg span{display:block;font-size:13px;color:var(--secondary)}
+.flight-result small{color:var(--secondary)}

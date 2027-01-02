@@ -674,6 +674,22 @@ function CurrencyExchange() {
 }
 
 
+function FlightResults({ results }) {
+  const day = value => new Date(value.replace(' ', 'T')).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+  const time = value => value.slice(11, 16);
+  const length = minutes => `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+  return <section className="flight-results" aria-live="polite">
+    {!results.flights.length && <p className="panel">No flights found for those dates.</p>}
+    {results.request.returnDate && results.flights.length > 0 && <p className="muted">Outbound flights shown. Prices are for the return trip; you choose the return flight on Google Flights.</p>}
+    {results.flights.map((flight, index) => <article className="panel flight-result" key={index}>
+      <div className="flight-result-head"><b>{[...new Set(flight.legs.map(leg => leg.airline))].join(' + ')}</b><strong>{flight.price ? 'USD ' + flight.price.toLocaleString() : 'See price'}</strong></div>
+      {flight.legs.map(leg => <div className="flight-leg" key={leg.number + leg.departs}><span>{leg.number} · {day(leg.departs)}</span><b>{time(leg.departs)} {leg.from} → {time(leg.arrives)} {leg.to}{leg.arrives.slice(0,10) !== leg.departs.slice(0,10) ? ` (${day(leg.arrives)})` : ''}</b></div>)}
+      <small>{length(flight.duration)} · {flight.legs.length === 1 ? 'Direct' : `${flight.legs.length - 1} stop${flight.legs.length > 2 ? 's' : ''}`}</small>
+      {results.link && <a className="btn btn-outline" href={results.link} target="_blank" rel="noreferrer">Buy on Google Flights <ArrowUpRight size={15}/></a>}
+    </article>)}
+  </section>;
+}
+
 function Flights() {
   const dateOffset = (days) => { const d = new Date(); d.setDate(d.getDate()+days); return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'); };
   const [tripType,setTripType]=useState('round');
@@ -686,25 +702,30 @@ function Flights() {
   const [cabin,setCabin]=useState('economy');
   const [error,setError]=useState('');
   const [searchRequest,setSearchRequest]=useState(null);
+  const [results,setResults]=useState(null);
   function formatDay(value) {
     if(!value)return '';
     return new Date(value+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   }
-  function searchFlights(event) {
+  async function searchFlights(event) {
     event.preventDefault(); setError('');
     const origin=from.trim().toUpperCase(), destination=to.trim().toUpperCase();
     if(!/^[A-Z]{3}$/.test(origin)||!/^[A-Z]{3}$/.test(destination)){setError('Enter a valid three-letter airport code, such as NBO or MBA.');return;}
     if(origin===destination){setError('Choose two different airports.');return;}
     if(!depart||depart<dateOffset(0)){setError('Choose a departure date from today onwards.');return;}
     if(tripType==='round'&&(!returnDate||returnDate<depart)){setError('Return date must be on or after the departure date.');return;}
-    setSearchRequest({origin,destination,depart,returnDate:tripType==='round'?returnDate:null,travellers,cabin,tripType});
+    const request={origin,destination,depart,returnDate:tripType==='round'?returnDate:null,travellers,cabin,tripType};
+    setSearchRequest(request); setResults(null);
+    const { data, error: invokeError } = await supabase.functions.invoke('avenza-flights', { body: { from: origin, to: destination, depart, returnDate: request.returnDate || '', travellers: Number(travellers), cabin } });
+    const ready = !invokeError && !data?.error;
+    setResults({ request, ready, flights: ready ? data.flights || [] : [], link: ready ? data.link : '', message: ready ? '' : data?.error || '' });
   }
   function swap(){setFrom(to);setTo(from);}
   return <>
     <PageHead eyebrow="Plan your journey" title="Find your flight" description="Build your route and travel preferences. AVENZA will display verified airline schedules and booking options when a live flight provider is connected."/>
     <section className="flight-hero"><div className="flight-hero-copy"><span className="eyebrow">Your next journey starts here</span><h2>Take the scenic route.<br/><em>Or the quickest one.</em></h2><p>Plan a route from Kenya or anywhere in the world.</p></div><div className="flight-hero-art"><Plane size={48}/><span>AVENZA flights</span></div></section>
     <form className="panel flight-search-panel" onSubmit={searchFlights}>
-      <div className="flight-search-top"><div className="flight-type-switch"><button type="button" className={tripType==='round'?'active':''} onClick={()=>{setTripType('round');setSearchRequest(null);}}>Return</button><button type="button" className={tripType==='oneway'?'active':''} onClick={()=>{setTripType('oneway');setSearchRequest(null);}}>One way</button></div><span className="flight-secure-note"><ShieldCheck size={15}/> Search criteria stay in AVENZA</span></div>
+      <div className="flight-search-top"><div className="flight-type-switch"><button type="button" className={tripType==='round'?'active':''} onClick={()=>{setTripType('round');setSearchRequest(null);}}>Return</button><button type="button" className={tripType==='oneway'?'active':''} onClick={()=>{setTripType('oneway');setSearchRequest(null);}}>One way</button></div><span className="flight-secure-note"><ShieldCheck size={15}/> Live data from Google Flights</span></div>
       <div className="flight-route-fields">
         <label>From <span>Airport code (IATA)</span><input required maxLength="3" value={from} onChange={e=>{setFrom(e.target.value.toUpperCase());setSearchRequest(null);}} placeholder="NBO"/></label>
         <button type="button" className="flight-swap" onClick={swap} aria-label="Swap airports"><ArrowLeftRight size={18}/></button>
@@ -719,12 +740,13 @@ function Flights() {
       {error&&<p className="form-error flight-error" role="alert">{error}</p>}
       <button className="btn btn-gold flight-submit" type="submit"><Plane size={17}/> Search flights <ArrowRight size={16}/></button>
     </form>
-    {searchRequest&&<section className="panel flight-results-panel" aria-live="polite">
-      <div className="flight-results-heading"><div><span className="eyebrow">Your search</span><h2>{searchRequest.origin} <ArrowRight size={18}/> {searchRequest.destination}</h2><p>{formatDay(searchRequest.depart)}{searchRequest.returnDate?' · Return '+formatDay(searchRequest.returnDate):' · One way'} · {searchRequest.travellers} traveller(s) · {searchRequest.cabin}</p></div><span className="flight-provider-status"><span/> Provider needed</span></div>
-      <div className="flight-no-results"><span className="flight-no-results-icon"><Plane size={23}/></span><div><h3>Live flight availability isn’t connected yet</h3><p>Your search details are ready, but AVENZA cannot verify airline names, flight numbers, departure times, fares or ticket links until a flight-data provider is connected.</p><p className="flight-no-results-note">No sample flights or estimated prices are shown, so you won’t mistake placeholders for bookable tickets.</p></div></div>
+    {searchRequest&&results?.request===searchRequest&&results.ready&&<FlightResults results={results}/>}
+    {searchRequest&&!(results?.request===searchRequest&&results.ready)&&<section className="panel flight-results-panel" aria-live="polite">
+      <div className="flight-results-heading"><div><span className="eyebrow">Your search</span><h2>{searchRequest.origin} <ArrowRight size={18}/> {searchRequest.destination}</h2><p>{formatDay(searchRequest.depart)}{searchRequest.returnDate?' · Return '+formatDay(searchRequest.returnDate):' · One way'} · {searchRequest.travellers} traveller(s) · {searchRequest.cabin}</p></div><span className="flight-provider-status"><span/> {results?.request===searchRequest?'Not connected':'Searching…'}</span></div>
+      {results?.request===searchRequest&&<div className="flight-no-results"><span className="flight-no-results-icon"><Plane size={23}/></span><div><h3>{results.message||'Live flight availability isn’t connected yet'}</h3><p>Your search details are ready, but AVENZA cannot verify airline names, flight numbers, departure times, fares or ticket links until a flight-data provider is connected.</p><p className="flight-no-results-note">No sample flights or estimated prices are shown, so you won’t mistake placeholders for bookable tickets.</p></div></div>}
     </section>}
     <div className="flight-help-grid"><article className="panel flight-help-card"><span className="flight-help-icon"><Globe2 size={20}/></span><div><b>Search worldwide</b><p>Use three-letter airport codes, such as NBO, MBA, JRO, LHR or DXB.</p></div></article><article className="panel flight-help-card"><span className="flight-help-icon"><CalendarDays size={20}/></span><div><b>Clear travel dates</b><p>Your selected departure and return days are included in the search summary.</p></div></article><article className="panel flight-help-card"><span className="flight-help-icon"><ShieldCheck size={20}/></span><div><b>Verified booking details</b><p>Airline, schedule, fare and ticket links must come from a connected provider.</p></div></article></div>
-    <p className="flight-provider-note">AVENZA does not currently issue tickets, hold reservations or display live fares. Search requests stay on this page until a flight provider is integrated.</p>
+    <p className="flight-provider-note">AVENZA does not issue tickets or hold reservations. Tickets are bought through Google Flights and its booking partners.</p>
   </>;
 }
 
