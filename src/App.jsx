@@ -37,6 +37,21 @@ const featuredPlaces = [
   { name: 'Table Mountain', city: 'Cape Town, South Africa', kind: 'Mountain', description: 'Iconic summit views over the city and Atlantic coastline.', style: 'temple', photo: { file: 'Waiting Sunset Table Mountain Cape Town South Africa Luca Galuzzi 2004.JPG', author: 'Luca Galuzzi, galuzzi.it', licence: 'CC BY-SA 2.5', url: 'https://creativecommons.org/licenses/by-sa/2.5/' } }
 ];
 
+const picksUrl = 'https://raw.githubusercontent.com/lionrerighton10/AVENZA/main/data/destinations.json';
+const photoOf = place => place.image || (place.photo ? 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(place.photo.file) + '?width=900' : '');
+
+// The six places chosen each day by the AI. The built-in lists show until they load, or if there are none.
+function useDailyPicks() {
+  const [picks, setPicks] = useState(null);
+  useEffect(() => {
+    fetch(picksUrl)
+      .then(response => response.ok ? response.json() : null)
+      .then(data => { if (data?.cities?.length === 3 && data?.places?.length === 3) setPicks(data); })
+      .catch(() => {});
+  }, []);
+  return { cities: picks?.cities || destinations.slice(0, 3), places: picks?.places || featuredPlaces };
+}
+
 function App() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -383,6 +398,7 @@ function TravelAssistant({ user }) {
 }
 
 function Dashboard({ user }) {
+  const picks = useDailyPicks();
   const [trips, setTrips] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -403,16 +419,17 @@ function Dashboard({ user }) {
     <div className="section-title"><div><div className="eyebrow">Your travel</div><h2>Upcoming trips</h2></div><Link className="text-link" to="/app/planner">Open trip planner <ArrowUpRight size={15}/></Link></div>
     {loading ? <div className="panel empty-state">Loading your trips…</div> : error ? <div className="panel inline-error"><b>Trips could not be loaded.</b><p>{error}</p><small>Check that the AVENZA trips database setup has been completed.</small></div> : trips.length ? <div className="trip-list">{trips.map(trip => <article className="trip-card" key={trip.id}><div className="trip-card-icon"><Plane size={21}/></div><div className="trip-card-main"><b>{trip.destination}</b><span>{trip.start_date || 'Dates not set'}{trip.end_date ? ` — ${trip.end_date}` : ''}</span></div><span className="trip-status">{trip.status || 'Planning'}</span></article>)}</div> : <div className="panel empty-state"><div className="empty-icon"><CalendarDays size={23}/></div><h3>Your first trip starts here</h3><p>Save a destination and dates to start building your travel plans.</p><Link className="btn btn-outline" to="/app/planner"><Plus size={16}/> Create your first trip</Link></div>}
     <div className="section-title"><div><div className="eyebrow">Discover</div><h2>Ideas for your next journey</h2></div><Link className="text-link" to="/app/explore">Explore all <ArrowRight size={15}/></Link></div>
-    <div className="destination-grid">{destinations.slice(0, 3).map(place => <DestinationCard key={place.name} place={place}/>)}</div>
-    <PhotoCredits places={destinations.slice(0, 3)}/>
+    <div className="destination-grid">{picks.cities.map(place => <DestinationCard key={place.name} place={place}/>)}</div>
+    <PhotoCredits places={picks.cities}/>
     <div className="section-title"><div><div className="eyebrow">Worth the detour</div><h2>Three places to experience</h2></div><Link className="text-link" to="/app/explore">Discover more <ArrowRight size={15}/></Link></div>
-    <div className="featured-place-grid">{featuredPlaces.map(place=><article className={'featured-place-card '+place.style} key={place.name}><span>{place.kind}</span><div><h3>{place.name}</h3><p>{place.city}</p><small>{place.description}</small></div></article>)}</div>
+    <div className="featured-place-grid">{picks.places.map(place=><article className={'featured-place-card '+place.style} key={place.name}>{photoOf(place)&&<img className="featured-place-photo" src={photoOf(place)} alt={place.name} loading="lazy" onError={event=>event.currentTarget.remove()}/>}<span>{place.kind}</span><div><h3>{place.name}</h3><p>{place.city}</p><small>{place.description}</small></div></article>)}</div>
+    <PhotoCredits places={picks.places}/>
     <div className="dashboard-shortcuts"><Link to="/app/scam-shield"><ShieldCheck size={19}/><span><b>Travel safety</b><small>Learn how to check offers and bookings.</small></span><ArrowUpRight size={16}/></Link><Link to="/app/guides"><Users size={19}/><span><b>Local guides</b><small>Find experiences with verified guides.</small></span><ArrowUpRight size={16}/></Link><Link to="/app/currency"><Banknote size={19}/><span><b>Currency</b><small>Convert money at reference rates.</small></span><ArrowUpRight size={16}/></Link><Link to="/app/emergency"><Siren size={19}/><span><b>Emergency centre</b><small>Contacts and advisories, coming soon.</small></span><ArrowUpRight size={16}/></Link><Link to="/app/settings"><Settings size={19}/><span><b>Account settings</b><small>Review your profile and sign-in details.</small></span><ArrowUpRight size={16}/></Link></div>
   </>;
 }
 
 function DestinationCard({ place, onOpen }) {
-  const content = <><img src={'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(place.photo.file) + '?width=900'} alt="" loading="lazy" onError={event => event.currentTarget.remove()}/><span className="destination-country">{place.country}</span><div><h3>{place.name}</h3><p>{place.description}</p></div><span className="destination-arrow"><ArrowUpRight size={17}/></span></>;
+  const content = <><img src={photoOf(place)} alt="" loading="lazy" onError={event => event.currentTarget.remove()}/><span className="destination-country">{place.country}</span><div><h3>{place.name}</h3><p>{place.description}</p></div><span className="destination-arrow"><ArrowUpRight size={17}/></span></>;
   const className = `destination-card ${place.style}`;
   if (onOpen) return <button type="button" className={className} onClick={() => onOpen(place)}>{content}</button>;
   return <Link to="/app/explore" state={{ open: place.name }} className={className}>{content}</Link>;
@@ -439,7 +456,7 @@ function DestinationSheet({ place, onClose }) {
   return <div className="booking-modal-backdrop sheet-backdrop" role="presentation" onClick={onClose}>
     <section className="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" onClick={event => event.stopPropagation()}>
       <div className={`sheet-photo destination-card ${place.style}`}>
-        <img src={'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(place.photo.file) + '?width=900'} alt="" onError={event => event.currentTarget.remove()}/>
+        <img src={photoOf(place)} alt="" onError={event => event.currentTarget.remove()}/>
         <span className="destination-country">{place.country}</span>
         <div><h2 id="sheet-title">{place.name}</h2><p>{place.description}</p></div>
       </div>
@@ -456,7 +473,12 @@ function DestinationSheet({ place, onClose }) {
 }
 
 function PhotoCredits({ places }) {
-  return <p className="photo-credits">Photos (cropped) from Wikimedia Commons: {places.map((place, index) => <React.Fragment key={place.name}>{index > 0 && '; '}<a href={'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(place.photo.file.replaceAll(' ', '_'))} target="_blank" rel="noreferrer">{place.name}</a> by {place.photo.author}, <a href={place.photo.url} target="_blank" rel="noreferrer">{place.photo.licence}</a></React.Fragment>)}.</p>;
+  const credited = places.filter(place => place.photo || place.file);
+  if (!credited.length) return null;
+  return <p className="photo-credits">Photos (cropped) from Wikimedia: {credited.map((place, index) => {
+    const file = place.photo?.file || place.file;
+    return <React.Fragment key={place.name}>{index > 0 && '; '}<a href={'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(file.replaceAll(' ', '_'))} target="_blank" rel="noreferrer">{place.name}</a>{place.photo ? <> by {place.photo.author}, <a href={place.photo.url} target="_blank" rel="noreferrer">{place.photo.licence}</a></> : ' (author and licence)'}</React.Fragment>;
+  })}.</p>;
 }
 
 function Explore() {
@@ -468,6 +490,8 @@ function Explore() {
   const [searching,setSearching]=useState(false);
   const [searchError,setSearchError]=useState('');
   const close = React.useCallback(() => setSelected(null), []);
+  const picks = useDailyPicks();
+  useEffect(() => { const match = picks.cities.find(place => place.name === location.state?.open); if (match) setSelected(match); }, [picks.cities[0]?.name]);
   useEffect(()=>{
     const query=search.trim();
     if(!query){setGlobalPlaces([]);setSearching(false);setSearchError('');return;}
@@ -491,7 +515,7 @@ function Explore() {
   return <><PageHead eyebrow="Discover the world" title="Find your next somewhere." description="Search cities, beaches, mountains and parks around the world."/>
     <div className="searchbar global-searchbar"><Compass size={18}/><input value={search} onChange={event=>setSearch(event.target.value)} aria-label="Search cities, beaches, mountains and parks worldwide" placeholder="Search any city, beach, mountain or park…"/>{search&&<button type="button" className="search-clear" onClick={()=>setSearch('')} aria-label="Clear search"><X size={17}/></button>}</div>
     <div className="chips" role="group" aria-label="Place type">{categories.map(([id,label])=><button type="button" key={id} className={category===id?'active':''} aria-pressed={category===id} onClick={()=>setCategory(id)}>{label}</button>)}</div>
-    {search.trim()?<section className="global-search-results"><div className="section-title"><div><div className="eyebrow">Open global map data</div><h2>{searching?'Searching worldwide…':globalPlaces.length+' places found'}</h2></div></div>{searching&&<div className="panel empty-state">Looking across worldwide place data…</div>}{searchError&&<div className="panel inline-error">{searchError}</div>}{!searching&&!searchError&&globalPlaces.length>0&&<div className="global-place-grid">{globalPlaces.map((place,index)=><GlobalPlaceCard key={place.properties?.osm_id||index} place={place}/>)}</div>}{!searching&&!searchError&&!globalPlaces.length&&<div className="panel empty-state">No matching places found. Try another spelling or choose a different category.</div>}</section>:<><div className="section-title"><div><div className="eyebrow">A few ideas to get started</div><h2>Explore popular destinations</h2></div></div><div className="destination-grid explore-grid">{destinations.slice(0,3).map(place=><DestinationCard key={place.name} place={place} onOpen={setSelected}/>)}</div><PhotoCredits places={destinations.slice(0,3)}/><div className="section-title"><div><div className="eyebrow">Worth the detour</div><h2>Three places to experience</h2></div></div><div className="featured-place-grid">{featuredPlaces.map(place=><article className={'featured-place-card '+place.style} key={place.name}><img className="featured-place-photo" src={'https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(place.photo.file)+'?width=1000'} alt={place.name} loading="lazy" onError={event=>event.currentTarget.remove()}/><span>{place.kind}</span><div><h3>{place.name}</h3><p>{place.city}</p><small>{place.description}</small></div></article>)}</div><PhotoCredits places={featuredPlaces}/></>}
+    {search.trim()?<section className="global-search-results"><div className="section-title"><div><div className="eyebrow">Open global map data</div><h2>{searching?'Searching worldwide…':globalPlaces.length+' places found'}</h2></div></div>{searching&&<div className="panel empty-state">Looking across worldwide place data…</div>}{searchError&&<div className="panel inline-error">{searchError}</div>}{!searching&&!searchError&&globalPlaces.length>0&&<div className="global-place-grid">{globalPlaces.map((place,index)=><GlobalPlaceCard key={place.properties?.osm_id||index} place={place}/>)}</div>}{!searching&&!searchError&&!globalPlaces.length&&<div className="panel empty-state">No matching places found. Try another spelling or choose a different category.</div>}</section>:<><div className="section-title"><div><div className="eyebrow">A few ideas to get started</div><h2>Explore popular destinations</h2></div></div><div className="destination-grid explore-grid">{picks.cities.map(place=><DestinationCard key={place.name} place={place} onOpen={setSelected}/>)}</div><PhotoCredits places={picks.cities}/><div className="section-title"><div><div className="eyebrow">Worth the detour</div><h2>Three places to experience</h2></div></div><div className="featured-place-grid">{picks.places.map(place=><article className={'featured-place-card '+place.style} key={place.name}><img className="featured-place-photo" src={photoOf(place)} alt={place.name} loading="lazy" onError={event=>event.currentTarget.remove()}/><span>{place.kind}</span><div><h3>{place.name}</h3><p>{place.city}</p><small>{place.description}</small></div></article>)}</div><PhotoCredits places={picks.places}/></>}
     <p className="data-note">Worldwide search uses OpenStreetMap place data through Photon. Coverage and names vary by region; always check local access, conditions and opening information before travelling.</p>
     {selected&&<DestinationSheet place={selected} onClose={close}/>}
   </>;

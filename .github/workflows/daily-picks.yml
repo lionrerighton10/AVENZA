@@ -1,0 +1,23 @@
+name: Daily AI destinations
+on:
+  schedule:
+    - cron: '0 3 * * *' # 06:00 in Kenya
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  pick:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/daily-picks.mjs
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      - run: |
+          git config user.name "AVENZA daily picks"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/destinations.json
+          git diff --cached --quiet || (git commit -m "Update today's destinations" && git push)
