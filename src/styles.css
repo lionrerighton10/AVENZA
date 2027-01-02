@@ -464,3 +464,14 @@ button.destination-card{width:100%;border:0;text-align:left;cursor:pointer;font:
 .flight-result-head{display:flex;justify-content:space-between;gap:12px;font-size:18px}
 .flight-leg span{display:block;font-size:13px;color:var(--secondary)}
 .flight-result small{color:var(--secondary)}
+
+/* Photos for searched places */
+.global-place-card{width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer}
+.global-place-card>svg{flex:none;margin-left:auto;color:var(--secondary)}
+.global-place-card .global-place-icon{flex:none;width:64px;height:64px;overflow:hidden}
+.global-place-icon img{width:100%;height:100%;object-fit:cover}
+.place-hero{display:block;width:100%;height:260px;object-fit:cover}
+.place-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.place-gallery img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px}
+.sheet>.sheet-close{z-index:1}
+.sheet h2{margin:0;padding-right:40px}

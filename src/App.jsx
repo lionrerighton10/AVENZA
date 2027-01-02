@@ -437,13 +437,75 @@ function DestinationCard({ place, onOpen }) {
 
 const categories = [['all','All places'],['city','Cities'],['beach','Beaches'],['mountain','Mountains'],['park','Parks']];
 
-function GlobalPlaceCard({ place }) {
-  const p=place.properties||{};
-  const name=p.name||p.city||p.town||p.village||'Unnamed place';
-  const area=[p.city,p.state,p.country].filter((v,i,a)=>v&&a.indexOf(v)===i&&v!==name).join(', ');
-  const type=p.osm_value||p.type||'Place';
-  const mapUrl=place.geometry?.coordinates?('https://www.openstreetmap.org/?mlat='+place.geometry.coordinates[1]+'&mlon='+place.geometry.coordinates[0]+'#map=13/'+place.geometry.coordinates[1]+'/'+place.geometry.coordinates[0]):'https://www.openstreetmap.org/';
-  return <article className="global-place-card"><div className="global-place-icon"><MapPin size={20}/></div><div className="global-place-copy"><b>{name}</b><span>{area||p.country||'Worldwide'}</span><small>{type.replaceAll('_',' ')}</small></div><a href={mapUrl} target="_blank" rel="noreferrer" aria-label={'View '+name+' on map'}><ArrowUpRight size={18}/></a></article>;
+// Photos for searched places: the Wikipedia picture when the article matches the name and location, then Commons photos taken nearby.
+const photoCache = new Map();
+const wikiJson = (host, params) => fetch(`https://${host}/w/api.php?` + new URLSearchParams({ action: 'query', format: 'json', origin: '*', ...params })).then(response => { if (!response.ok) throw new Error('Photos unavailable'); return response.json(); });
+const kmBetween = (lat1, lon1, lat2, lon2) => 111 * Math.hypot(lat1 - lat2, (lon1 - lon2) * Math.cos(lat1 * Math.PI / 180));
+
+function mainPhoto(name, area, lat, lon) {
+  const id = `${name}|${lat}|${lon}`;
+  if (!photoCache.has(id)) photoCache.set(id, wikiJson('en.wikipedia.org', { generator: 'search', gsrsearch: `${name} ${area}`, gsrlimit: '8', prop: 'coordinates|pageimages', colimit: 'max', piprop: 'thumbnail|name', pithumbsize: '900', pilimit: 'max' })
+    .then(data => {
+      const wanted = name.toLowerCase();
+      const page = Object.values(data.query?.pages || {}).sort((a, b) => a.index - b.index).find(item => item.thumbnail && item.coordinates && item.title.toLowerCase().includes(wanted) && kmBetween(lat, lon, item.coordinates[0].lat, item.coordinates[0].lon) < 30);
+      return page ? { src: page.thumbnail.source, page: 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(page.pageimage) } : null;
+    })
+    .catch(() => { photoCache.delete(id); return null; }));
+  return photoCache.get(id);
+}
+
+const nearbyPhotos = (lat, lon) => wikiJson('commons.wikimedia.org', { generator: 'geosearch', ggscoord: `${lat}|${lon}`, ggsradius: '2000', ggsnamespace: '6', ggslimit: '30', prop: 'imageinfo', iiprop: 'url|mime', iiurlwidth: '600' })
+  .then(data => Object.values(data.query?.pages || {}).map(page => page.imageinfo?.[0]).filter(info => info?.mime === 'image/jpeg').slice(0, 8).map(info => ({ src: info.thumburl, page: info.descriptionurl })))
+  .catch(() => []);
+
+function placeDetails(place) {
+  const p = place.properties || {};
+  const name = p.name || p.city || p.town || p.village || 'Unnamed place';
+  const area = [p.city, p.state, p.country].filter((v, i, a) => v && a.indexOf(v) === i && v !== name).join(', ');
+  const [lon, lat] = place.geometry?.coordinates || [];
+  return { name, area, lat, lon, country: p.country || '', type: (p.osm_value || p.type || 'Place').replaceAll('_', ' ') };
+}
+
+function GlobalPlaceCard({ place, onOpen }) {
+  const details = placeDetails(place);
+  const [photo, setPhoto] = useState(null);
+  useEffect(() => {
+    let live = true;
+    if (details.lat != null) mainPhoto(details.name, details.area, details.lat, details.lon).then(found => { if (live) setPhoto(found); });
+    return () => { live = false; };
+  }, [details.name, details.lat, details.lon]);
+  return <button type="button" className="global-place-card" onClick={() => onOpen(details)}><div className="global-place-icon">{photo ? <img src={photo.src} alt="" loading="lazy"/> : <MapPin size={20}/>}</div><div className="global-place-copy"><b>{details.name}</b><span>{details.area || 'Worldwide'}</span><small>{details.type}</small></div><ArrowRight size={18}/></button>;
+}
+
+function GlobalPlaceSheet({ place, onClose }) {
+  const navigate = useNavigate();
+  const [photos, setPhotos] = useState(null);
+  useEffect(() => {
+    const onKey = event => { if (event.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  useEffect(() => {
+    let live = true;
+    const load = place.lat == null ? Promise.resolve([]) : Promise.all([mainPhoto(place.name, place.area, place.lat, place.lon), nearbyPhotos(place.lat, place.lon)]).then(([main, near]) => main ? [main, ...near.filter(photo => photo.page !== main.page)] : near);
+    load.then(found => { if (live) setPhotos(found); });
+    return () => { live = false; };
+  }, [place]);
+  return <div className="booking-modal-backdrop sheet-backdrop" role="presentation" onClick={onClose}>
+    <section className="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" onClick={event => event.stopPropagation()}>
+      <button type="button" className="sheet-close" onClick={onClose} aria-label="Close" autoFocus><X size={18}/></button>
+      {photos?.[0] && <img className="place-hero" src={photos[0].src} alt={place.name}/>}
+      <div className="sheet-body">
+        <h2 id="sheet-title">{place.name}</h2>
+        <p className="muted">{place.area}</p>
+        {!photos && <p className="muted">Loading photos…</p>}
+        {photos && !photos.length && <p className="muted">No photos found for this place yet.</p>}
+        {photos?.length > 1 && <div className="place-gallery">{photos.slice(1).map(photo => <img key={photo.page} src={photo.src} alt={'Near ' + place.name} loading="lazy"/>)}</div>}
+        <button type="button" className="btn btn-gold" onClick={() => navigate('/app/planner', { state: { destination: [place.name, place.country].filter(Boolean).join(', ') } })}><CalendarDays size={17}/> Plan this trip</button>
+        {photos?.length > 0 && <p className="photo-credits">Photos from Wikimedia, some taken nearby. Authors and licences: {photos.map((photo, index) => <a key={photo.page} href={photo.page} target="_blank" rel="noreferrer">{index + 1} </a>)}</p>}
+      </div>
+    </section>
+  </div>;
 }
 
 function DestinationSheet({ place, onClose }) {
@@ -490,6 +552,8 @@ function Explore() {
   const [searching,setSearching]=useState(false);
   const [searchError,setSearchError]=useState('');
   const close = React.useCallback(() => setSelected(null), []);
+  const [found, setFound] = useState(null);
+  const closeFound = React.useCallback(() => setFound(null), []);
   const picks = useDailyPicks();
   useEffect(() => { const match = picks.cities.find(place => place.name === location.state?.open); if (match) setSelected(match); }, [picks.cities[0]?.name]);
   useEffect(()=>{
@@ -515,9 +579,10 @@ function Explore() {
   return <><PageHead eyebrow="Discover the world" title="Find your next somewhere." description="Search cities, beaches, mountains and parks around the world."/>
     <div className="searchbar global-searchbar"><Compass size={18}/><input value={search} onChange={event=>setSearch(event.target.value)} aria-label="Search cities, beaches, mountains and parks worldwide" placeholder="Search any city, beach, mountain or park…"/>{search&&<button type="button" className="search-clear" onClick={()=>setSearch('')} aria-label="Clear search"><X size={17}/></button>}</div>
     <div className="chips" role="group" aria-label="Place type">{categories.map(([id,label])=><button type="button" key={id} className={category===id?'active':''} aria-pressed={category===id} onClick={()=>setCategory(id)}>{label}</button>)}</div>
-    {search.trim()?<section className="global-search-results"><div className="section-title"><div><div className="eyebrow">Open global map data</div><h2>{searching?'Searching worldwide…':globalPlaces.length+' places found'}</h2></div></div>{searching&&<div className="panel empty-state">Looking across worldwide place data…</div>}{searchError&&<div className="panel inline-error">{searchError}</div>}{!searching&&!searchError&&globalPlaces.length>0&&<div className="global-place-grid">{globalPlaces.map((place,index)=><GlobalPlaceCard key={place.properties?.osm_id||index} place={place}/>)}</div>}{!searching&&!searchError&&!globalPlaces.length&&<div className="panel empty-state">No matching places found. Try another spelling or choose a different category.</div>}</section>:<><div className="section-title"><div><div className="eyebrow">A few ideas to get started</div><h2>Explore popular destinations</h2></div></div><div className="destination-grid explore-grid">{picks.cities.map(place=><DestinationCard key={place.name} place={place} onOpen={setSelected}/>)}</div><PhotoCredits places={picks.cities}/><div className="section-title"><div><div className="eyebrow">Worth the detour</div><h2>Three places to experience</h2></div></div><div className="featured-place-grid">{picks.places.map(place=><article className={'featured-place-card '+place.style} key={place.name}><img className="featured-place-photo" src={photoOf(place)} alt={place.name} loading="lazy" onError={event=>event.currentTarget.remove()}/><span>{place.kind}</span><div><h3>{place.name}</h3><p>{place.city}</p><small>{place.description}</small></div></article>)}</div><PhotoCredits places={picks.places}/></>}
+    {search.trim()?<section className="global-search-results"><div className="section-title"><div><div className="eyebrow">Open global map data</div><h2>{searching?'Searching worldwide…':globalPlaces.length+' places found'}</h2></div></div>{searching&&<div className="panel empty-state">Looking across worldwide place data…</div>}{searchError&&<div className="panel inline-error">{searchError}</div>}{!searching&&!searchError&&globalPlaces.length>0&&<div className="global-place-grid">{globalPlaces.map((place,index)=><GlobalPlaceCard key={place.properties?.osm_id||index} place={place} onOpen={setFound}/>)}</div>}{!searching&&!searchError&&!globalPlaces.length&&<div className="panel empty-state">No matching places found. Try another spelling or choose a different category.</div>}</section>:<><div className="section-title"><div><div className="eyebrow">A few ideas to get started</div><h2>Explore popular destinations</h2></div></div><div className="destination-grid explore-grid">{picks.cities.map(place=><DestinationCard key={place.name} place={place} onOpen={setSelected}/>)}</div><PhotoCredits places={picks.cities}/><div className="section-title"><div><div className="eyebrow">Worth the detour</div><h2>Three places to experience</h2></div></div><div className="featured-place-grid">{picks.places.map(place=><article className={'featured-place-card '+place.style} key={place.name}><img className="featured-place-photo" src={photoOf(place)} alt={place.name} loading="lazy" onError={event=>event.currentTarget.remove()}/><span>{place.kind}</span><div><h3>{place.name}</h3><p>{place.city}</p><small>{place.description}</small></div></article>)}</div><PhotoCredits places={picks.places}/></>}
     <p className="data-note">Worldwide search uses OpenStreetMap place data through Photon. Coverage and names vary by region; always check local access, conditions and opening information before travelling.</p>
     {selected&&<DestinationSheet place={selected} onClose={close}/>}
+    {found&&<GlobalPlaceSheet place={found} onClose={closeFound}/>}
   </>;
 }
 
