@@ -763,6 +763,9 @@ function CurrencyExchange() {
 }
 
 
+// Official airline websites. Airlines not listed here only get the Google Flights button.
+const airlineSites = { 'Kenya Airways': 'kenya-airways.com', 'Jambojet': 'jambojet.com', 'Safarilink': 'flysafarilink.com', 'Airkenya': 'airkenya.com', 'Precision Air': 'precisionairtz.com', 'RwandAir': 'rwandair.com', 'Ethiopian': 'ethiopianairlines.com', 'Qatar Airways': 'qatarairways.com', 'Emirates': 'emirates.com', 'Etihad': 'etihad.com', 'Turkish Airlines': 'turkishairlines.com', 'EgyptAir': 'egyptair.com', 'South African Airways': 'flysaa.com', 'Saudia': 'saudia.com', 'Air Arabia': 'airarabia.com', 'flydubai': 'flydubai.com', 'British Airways': 'britishairways.com', 'Virgin Atlantic': 'virginatlantic.com', 'KLM': 'klm.com', 'Air France': 'airfrance.com', 'Lufthansa': 'lufthansa.com', 'TAP Air Portugal': 'flytap.com', 'Ryanair': 'ryanair.com', 'easyJet': 'easyjet.com', 'United': 'united.com', 'Delta': 'delta.com', 'American': 'aa.com', 'Singapore Airlines': 'singaporeair.com', 'Cathay Pacific': 'cathaypacific.com' };
+
 function FlightResults({ results }) {
   const day = value => new Date(value.replace(' ', 'T')).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
   const time = value => value.slice(11, 16);
@@ -774,7 +777,8 @@ function FlightResults({ results }) {
       <div className="flight-result-head"><b>{[...new Set(flight.legs.map(leg => leg.airline))].join(' + ')}</b><strong>{flight.price ? 'USD ' + flight.price.toLocaleString() : 'See price'}</strong></div>
       {flight.legs.map(leg => <div className="flight-leg" key={leg.number + leg.departs}><span>{leg.number} · {day(leg.departs)}</span><b>{time(leg.departs)} {leg.from} → {time(leg.arrives)} {leg.to}{leg.arrives.slice(0,10) !== leg.departs.slice(0,10) ? ` (${day(leg.arrives)})` : ''}</b></div>)}
       <small>{length(flight.duration)} · {flight.legs.length === 1 ? 'Direct' : `${flight.legs.length - 1} stop${flight.legs.length > 2 ? 's' : ''}`}</small>
-      {results.link && <a className="btn btn-outline" href={results.link} target="_blank" rel="noreferrer">Buy on Google Flights <ArrowUpRight size={15}/></a>}
+      {[...new Set(flight.legs.map(leg => leg.airline))].filter(airline => airlineSites[airline]).map(airline => <a className="btn btn-gold" key={airline} href={'https://www.' + airlineSites[airline]} target="_blank" rel="noreferrer">Book with {airline} <ArrowUpRight size={15}/></a>)}
+      {results.link && <a className="btn btn-outline" href={results.link} target="_blank" rel="noreferrer">Compare on Google Flights <ArrowUpRight size={15}/></a>}
     </article>)}
   </section>;
 }
