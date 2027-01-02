@@ -28,8 +28,8 @@ jobs:
 
       - name: Build website
         env:
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://cvemjfoydmyuhixfuayi.supabase.co' }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY || 'sb_publishable_cLCTd7dMsirXe_5Jljwa4g_jfEEPv9v' }}
         run: npm run build
 
       - name: Upload website
