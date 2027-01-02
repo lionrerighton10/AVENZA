@@ -809,7 +809,7 @@ function Flights() {
     if(tripType==='round'&&(!returnDate||returnDate<depart)){setError('Return date must be on or after the departure date.');return;}
     const request={origin,destination,depart,returnDate:tripType==='round'?returnDate:null,travellers,cabin,tripType};
     setSearchRequest(request); setResults(null);
-    const { data, error: invokeError } = await supabase.functions.invoke('avenza-flights', { body: { from: origin, to: destination, depart, returnDate: request.returnDate || '', travellers: Number(travellers), cabin } });
+    const { data, error: invokeError } = await supabase.functions.invoke('swift-handler' /* the flight function's name in Supabase; code: supabase/functions/avenza-flights */, { body: { from: origin, to: destination, depart, returnDate: request.returnDate || '', travellers: Number(travellers), cabin } });
     const ready = !invokeError && !data?.error;
     setResults({ request, ready, flights: ready ? data.flights || [] : [], link: ready ? data.link : '', message: ready ? '' : data?.error || '' });
   }
